@@ -62,7 +62,7 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
 @keyframes float{50%{transform:translateY(-8px)}}
 </style>
 <header class="top">
-  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v14</span></h2>
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v15</span></h2>
   <div class="tools">
     <button class="ib" id="themeBtn" aria-label="Theme: automatic"></button>
     <button class="ib pri" id="topGo" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -208,6 +208,9 @@ ol.tl{list-style:none;margin:8px 0 0;padding:0 0 0 18px;border-left:3px dashed c
 .gd{align-self:center;color:var(--mute);font-size:13px}
 .tips{margin-top:16px;line-height:1.7}
 .plan{margin:10px 0 0;color:var(--mute);font-size:14px}
+ol.tl.cr .gs::before{top:18px}
+.by{font-size:13px!important;color:var(--mute)}
+.by a{color:var(--violet);font-weight:600}
 .lsubs button em{font-style:normal;opacity:.65;margin-left:4px;font-size:13px}
 .lsubs button[aria-pressed=true]{background:linear-gradient(135deg,#d69e2e,#b7791f)}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:10px;background:var(--card);border-radius:14px;padding:4px}
@@ -285,7 +288,7 @@ ul.list.anim>li{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
   </nav>
   <button class="dice" id="dice" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Surprise me</button>
   <div id="out"></div>
-  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v14 · updated Dec 6, 2026</p>
+  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v15 · updated Dec 6, 2026</p>
 </main>
 
 <script>
@@ -1019,6 +1022,98 @@ const GUIDES = {
     tips:["The Last Supper must be booked ahead — no walk-up tickets, and it's closed Mondays.","Book Duomo rooftop tickets online to skip the queue.","Aperitivo is usually 18:00–21:00; dinner starts late."]}
 };
 
+// ---------- Creator picks: places recommended by travel bloggers, YouTubers and local writers ----------
+// Each: [name, note (our summary), lat, lon, cat, [source keys]]
+const SRC = {
+  matt:["Nomadic Matt","https://www.nomadicmatt.com/travel-blogs/unique-things-to-do-prague/"],
+  ltw:["Live the World","https://livetheworld.com/post/best-hidden-gems-prague"],
+  sbl:["Spotted by Locals","https://www.spottedbylocals.com/cities/prague"],
+  attc:["Away to the City","https://awaytothecity.com/hidden-gems-prague/"],
+  rpg:["Real Prague Guides (YouTube)","https://fiddle-cat-jzn4.squarespace.com/prague-youtube-videos"],
+  tomi:["Time Out Milan","https://www.timeout.com/milan/things-to-do/underrated-things-to-do-in-milan"],
+  toeh:["Time Out (Emma Harper)","https://www.timeout.com/profile/emma-harper"],
+  mpw:["My Path in the World","https://mypathintheworld.com/non-touristy-things-to-do-in-milan-hidden-gems/"],
+  tcp:["The Crowded Planet (YouTube street-food series)","https://thecrowdedplanet.com/best-milan-street-food-complete"],
+  wv:["Travel vlogs on YouTube","https://wandervlogs.com/italy/milan/luini-panzerotti"],
+  cu:["City Unscripted","https://www.cityunscripted.com/travel-magazine/hidden-gems-in-milan"]
+};
+const CREATORS = {
+  prague: {name:"Prague", intro:"Quirky and local favourites from travel bloggers and Prague YouTubers — mostly things the day plans don't cover.", groups:[
+    {title:"Curiosities", picks:[
+      ["Paternoster lift, New City Hall","A doorless lift that never stops — you hop on and off as it loops. Free; weekdays only.",50.0874,14.4170,"fun",["matt"]],
+      ["Municipal Library book tower","The 'Idiom' tunnel of stacked books in the library lobby, right next door to the paternoster.",50.0876,14.4167,"cult",["ltw"]],
+      ["St James Church (Old Town)","Baroque church with a mummified thief's arm hanging inside — and a legend to go with it.",50.0880,14.4243,"sight",["matt","ltw"]],
+      ["Franz Kafka statue (Josefov)","Surreal sculpture of Kafka riding on an empty suit, where Dušní and Vězeňská meet.",50.0902,14.4205,"sight",["matt"]],
+      ["Cubist lamppost, Jungmann Square","Said to be the world's only Cubist lamppost, just off Wenceslas Square.",50.0827,14.4227,"sight",["matt"]],
+      ["Speculum Alchemiae","Small alchemy museum with hidden underground workshops in one of Prague's oldest houses.",50.0890,14.4185,"cult",["ltw"]],
+      ["Heydrich Terror memorial crypt","Under St Cyril & Methodius Cathedral, where WWII paratroopers made their last stand. Free museum; bullet holes outside.",50.0758,14.4180,"cult",["matt","ltw"]]]},
+    {title:"Views & walks", picks:[
+      ["Vítkov Hill","Huge equestrian statue and a less-crowded view over the city, east of the centre.",50.0880,14.4500,"park",["matt","sbl"]],
+      ["Prague Metronome, Letná","Giant metronome where Stalin's statue once stood, with one of the classic bridge views.",50.0948,14.4158,"park",["matt"]],
+      ["Žižkov Television Tower","David Černý's giant crawling babies and a viewing deck on a sci-fi tower.",50.0810,14.4511,"fun",["matt","attc"]],
+      ["Vojan Gardens","Hidden walled garden in the Lesser Town with peacocks and quiet paths.",50.0898,14.4100,"park",["ltw"]]]},
+    {title:"Evenings & fun", picks:[
+      ["National Marionette Theatre","Prague's famous puppet opera (Don Giovanni), tucked into the Municipal Library building.",50.0877,14.4167,"cult",["ltw"]],
+      ["Original Beer Spa","Soak in a warm beer bath with unlimited Czech beer on tap — a very Prague novelty.",50.0866,14.4283,"fun",["ltw"]],
+      ["Cross Club","Steampunk-styled club in Holešovice made of scrap metal and moving parts.",50.1086,14.4430,"drink",["ltw"]]]}],
+    tips:["Prague YouTubers' must-try foods: svíčková and goulash, plus pastries like koláč, buchta and kobliha (Real Prague Guides).","Spotted by Locals' beer-garden favourites (Letná, Pragovka) are mostly summer-only — skip in December."],
+    tipSrc:["rpg","sbl"]},
+
+  milan: {name:"Milan", intro:"Hidden gems and food spots from Milan-based writers, travel bloggers and YouTube food creators.", groups:[
+    {title:"Curiosities", picks:[
+      ["San Bernardino alle Ossa","Small chapel whose walls are decorated with bones and skulls, a few minutes from the Duomo.",45.4628,9.1956,"sight",["mpw","cu"]],
+      ["Crypt of San Sepolcro","Time Out's 'most unusual' pick: an ancient crypt under the city centre. Check opening days.",45.4636,9.1860,"cult",["toeh"]],
+      ["Leonardo's canal lock (Via San Marco)","A surviving wooden lock from the canal system Leonardo worked on.",45.4775,9.1870,"sight",["mpw"]],
+      ["L.O.V.E. sculpture, Piazza Affari","Cattelan's giant raised-middle-finger statue in front of the stock exchange.",45.4643,9.1860,"sight",["mpw"]],
+      ["Labirinto di Arnaldo Pomodoro","An underground sculptural maze beneath the Fendi HQ — booking ahead is essential.",45.4530,9.1600,"cult",["tomi"]]]},
+    {title:"Quiet Milan", picks:[
+      ["Cimitero Monumentale","An open-air museum of sculpted tombs and grand architecture.",45.4855,9.1797,"sight",["tomi"]],
+      ["Casa Museo Boschi di Stefano","Free former home in Porta Venezia filled with 20th-century Italian art.",45.4770,9.2100,"cult",["tomi"]],
+      ["Bagatti Valsecchi Museum","Renaissance treasures in a family palazzo in the fashion district.",45.4693,9.1955,"cult",["mpw"]],
+      ["Giardini della Guastalla","Small Baroque garden with a pond and statues — a peaceful break.",45.4597,9.1972,"park",["mpw"]]]},
+    {title:"Eat & relax", picks:[
+      ["Luini Panzerotti","Fried panzerotti near the Duomo — a regular in Milan food vlogs. Expect a queue.",45.4658,9.1898,"food",["wv"]],
+      ["Ravioleria Sarpi","Handmade dumplings in Chinatown, a standout in a YouTube street-food challenge.",45.4800,9.1770,"food",["tcp"]],
+      ["La Gelateria della Musica","Gelato and sorbets often named among the city's best.",45.4500,9.1630,"food",["tcp"]],
+      ["Trattoria Milanese","Traditional Milanese cooking since 1933 — reservations recommended.",45.4628,9.1835,"food",["mpw"]],
+      ["Trippa","Time Out's top traditional Milanese restaurant — book well ahead.",45.4488,9.2040,"food",["toeh"]],
+      ["QC Terme Milano","Thermal spa in old Spanish walls — Time Out's 'best for couples'.",45.4497,9.2020,"fun",["toeh"]],
+      ["Bagni Misteriosi","Historic pools that host a Christmas market, shows and an ice rink in winter.",45.4490,9.2030,"fun",["mpw"]]]}],
+    tips:["Many Milan museums are closed on Mondays — check before going.","Street-food picks are spread around Navigli, Chinatown and Porta Romana."],
+    tipSrc:[]}
+};
+
+function creatorStop(city,g,i){
+  const s = CREATORS[city].groups[g].picks[i];
+  return {id:"creator:"+city+":"+g+":"+i, name:s[0], note:s[1], lat:s[2], lon:s[3], cat:s[4], kind:CREATORS[city].name+" · Creator pick", city:CREATORS[city].name, srcs:s[5]};
+}
+function renderCreators(city){
+  const C = CREATORS[city];
+  let n = 0;
+  const groups = C.groups.map((G,g)=>`<h3 class="serif gtitle">${esc(G.title)}</h3><ol class="tl cr${state.ganim?" anim":""}">${G.picks.map((s,i)=>{
+    const p = creatorStop(city,g,i), saved = isSaved(p.id), q = encodeURIComponent(p.name+", "+C.name);
+    const far = state.here ? dist(state.here,p) : null;
+    const by = p.srcs.map(k=>`<a href="${esc(SRC[k][1])}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`).join(", ");
+    return `<li class="gs" style="animation-delay:${(n++)*35}ms">
+      <div class="gc">
+        <div class="gh"><span class="ic" style="background:linear-gradient(135deg,${CAT[p.cat].color}38,${CAT[p.cat].color}12)">${icon(p.cat)}</span>
+          <b>${esc(p.name)}</b>
+          <button class="heart" data-csave="${esc(p.id)}" aria-pressed="${saved}" aria-label="${saved?"Remove from saved":"Save"} ${esc(p.name)}">${HEART}</button></div>
+        <p>${esc(p.note)}</p>
+        <p class="by">Recommended by ${by}</p>
+        <div class="acts">
+          <a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=transit" target="_blank" rel="noopener">Get there</a>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=walking" target="_blank" rel="noopener">Walk</a>
+          <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Reviews &amp; photos</a>
+          ${far!==null && far < 300000 ? `<span class="gd">${far<1000?Math.round(far/10)*10+" m":(far/1000).toFixed(1)+" km"} away</span>`:""}
+        </div>
+      </div></li>`;}).join("")}</ol>`).join("");
+  const tipBy = C.tipSrc.length ? `<br><span class="by">Sources: ${C.tipSrc.map(k=>`<a href="${esc(SRC[k][1])}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`).join(", ")}</span>` : "";
+  return `<p class="plan">${esc(C.intro)}</p>${groups}
+    <div class="msg tips"><b>Creator tips for ${esc(C.name)}</b>${C.tips.map(t=>"• "+esc(t)).join("<br>")}${tipBy}</div>
+    <p class="foot" style="margin:10px 0 0">Summaries are ours; follow the links for each creator's full write-up. Saved in the app, so it works offline. Check opening times before you go.</p>`;
+}
+
 function guideStop(city,day,s,i){
   return {id:"guide:"+city+":"+day+":"+i, name:s[1], note:s[2], lat:s[3], lon:s[4], cat:s[5], kind:GUIDES[city].name+" · "+s[0], city:GUIDES[city].name};
 }
@@ -1028,14 +1123,16 @@ function guideCityDefault(){
   if (state.here){ if (dist(state.here,{lat:45.4642,lon:9.19}) < 60000) return "milan"; if (dist(state.here,{lat:50.0875,lon:14.4213}) < 60000) return "prague"; }
   return "prague";
 }
-state.gcity = null; state.gday = null; state.pop = null; state.popBusy = false; state.popErr = "";
+state.gcity = null; state.gday = null; state.gmode = "plans"; state.pop = null; state.popBusy = false; state.popErr = "";
 
 function renderGuides(){
-  const city = state.gcity || (state.gcity = guideCityDefault());
-  const cityChips = Object.keys(GUIDES).map(k=>`<button data-gcity="${k}" aria-pressed="${city===k}">${esc(GUIDES[k].name)}</button>`).join("")
-    + `<button data-gcity="popular" aria-pressed="${city==="popular"}">Popular near you</button>`;
+  if (!state.gcity || state.gcity==="popular") state.gcity = guideCityDefault();
+  const city = state.gcity, mode = state.gmode;
+  const modeChips = [["plans","Day plans"],["creators","Creator picks"],["popular","Popular near you"]].map(([k,l])=>`<button data-gmode="${k}" aria-pressed="${mode===k}">${l}</button>`).join("");
+  const cityChips = mode==="popular" ? "" : `<div class="days" role="group" aria-label="City">${Object.keys(GUIDES).map(k=>`<button data-gcity="${k}" aria-pressed="${city===k}">${esc(GUIDES[k].name)}</button>`).join("")}</div>`;
   let body = "";
-  if (city==="popular") body = renderPopular();
+  if (mode==="popular") body = renderPopular();
+  else if (mode==="creators") body = renderCreators(city);
   else {
     const G = GUIDES[city];
     if (state.gday===null){ const t = new Date(); const iso = t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"); const k = G.days.findIndex(x=>x.date===iso); state.gday = k<0 ? 0 : k; }
@@ -1059,7 +1156,7 @@ function renderGuides(){
           </div>
         </div></li>`;
     }).join("");
-    body = `<div class="days" role="group" aria-label="Day">${dayChips}</div>
+    body = `<div class="days" role="group" aria-label="Day" style="margin-top:8px">${dayChips}</div>
       <p class="plan">${esc(G.plan)}</p>
       <h3 class="serif gtitle">${esc(D.t)} · ${esc(D.title)}</h3>
       ${D.note?`<div class="gban"><span>${esc(D.note)}</span></div>`:""}
@@ -1067,7 +1164,7 @@ function renderGuides(){
       <div class="msg tips"><b>Good to know in ${esc(G.name)}</b>${G.tips.map(t=>"• "+esc(t)).join("<br>")}</div>
       <p class="foot" style="margin:10px 0 0">Hand-picked from travel guides and travellers' recommendations. Saved here, so it works without signal. Check opening times before you go.</p>`;
   }
-  $("out").innerHTML = `<div class="cities" role="group" aria-label="City">${cityChips}</div>${body}`;
+  $("out").innerHTML = `<div class="cities" role="group" aria-label="Guide type">${modeChips}</div>${cityChips}${body}`;
   state.ganim = false;
 }
 
@@ -1215,6 +1312,10 @@ document.addEventListener("click", e=>{
   if (ls){ state.lsub = ls.dataset.lsub; render(); return; }
   const gc = e.target.closest("[data-gcity]");
   if (gc){ state.gcity = gc.dataset.gcity; state.gday = null; state.ganim = true; render(); return; }
+  const gm = e.target.closest("[data-gmode]");
+  if (gm){ state.gmode = gm.dataset.gmode; state.ganim = true; render(); return; }
+  const cs = e.target.closest("[data-csave]");
+  if (cs){ const [,c,g,i] = cs.dataset.csave.split(":"); toggleSave(creatorStop(c,+g,+i)); render(); return; }
   const gd = e.target.closest("[data-gday]");
   if (gd){ state.gday = +gd.dataset.gday; state.ganim = true; render(); return; }
   if (e.target.closest("#popGo")){ loadPopular(); return; }
