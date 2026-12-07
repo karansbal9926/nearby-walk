@@ -162,31 +162,40 @@ function dist(a,b){
   return 2*R*Math.asin(Math.sqrt(x));
 }
 
+// The area search runs once; each category then filters that small set (much faster on the server).
 function query(lat,lon,r){
-  const A = `(around:${r},${lat},${lon})`;
-  return `[out:json][timeout:25];(
-nwr${A}["tourism"~"^(attraction|museum|viewpoint|artwork|gallery|zoo|aquarium|theme_park)$"]["name"];
-nwr${A}["historic"]["name"];
-nwr${A}["amenity"~"^(restaurant|cafe|fast_food|ice_cream|bar|pub|biergarten|nightclub|casino|place_of_worship|theatre|cinema|arts_centre|planetarium|concert_hall|fountain|marketplace)$"]["name"];
-nwr${A}["leisure"~"^(park|garden|nature_reserve|water_park)$"]["name"];
-nwr${A}["shop"~"^(bakery|pastry|chocolate|confectionery|deli|cheese|wine|books|antiques)$"]["name"];
-nwr${A}["man_made"~"^(tower|lighthouse|bridge)$"]["name"];
-nwr${A}["natural"~"^(beach|peak)$"]["name"];
-);out center tags 3000;`;
+  return `[out:json][timeout:20];
+nwr(around:${r},${lat},${lon})["name"]->.a;
+(
+nwr.a["tourism"~"^(attraction|museum|viewpoint|artwork|gallery|zoo|aquarium|theme_park)$"];
+nwr.a["historic"];
+nwr.a["amenity"~"^(restaurant|cafe|fast_food|ice_cream|bar|pub|biergarten|nightclub|casino|place_of_worship|theatre|cinema|arts_centre|planetarium|concert_hall|fountain|marketplace)$"];
+nwr.a["leisure"~"^(park|garden|nature_reserve|water_park)$"];
+nwr.a["shop"~"^(bakery|pastry|chocolate|confectionery|deli|cheese|wine|books|antiques)$"];
+nwr.a["man_made"~"^(tower|lighthouse|bridge)$"];
+nwr.a["natural"~"^(beach|peak)$"];
+);out tags center qt 3000;`;
 }
 
-async function fetchPlaces(lat,lon,r){
-  let lastErr;
-  for (const url of ENDPOINTS){
-    try{
-      const ctl = new AbortController(); const tm = setTimeout(()=>ctl.abort(), 30000);
-      const res = await fetch(url,{method:"POST",body:"data="+encodeURIComponent(query(lat,lon,r)),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});
-      clearTimeout(tm);
-      if (!res.ok) throw new Error("HTTP "+res.status);
-      return (await res.json()).elements || [];
-    }catch(e){ lastErr = e; }
-  }
-  throw lastErr;
+// Ask the main server first; if it hasn't answered in 4 s, ask a backup too. First good answer wins.
+function fetchPlaces(lat,lon,r){
+  const body = "data="+encodeURIComponent(query(lat,lon,r));
+  const ctls = ENDPOINTS.map(()=>new AbortController());
+  const timers = [];
+  let done = false, failed = 0;
+  return new Promise((ok,fail)=>{
+    const stopAll = ()=>{ done=true; timers.forEach(clearTimeout); ctls.forEach(c=>c.abort()); };
+    timers.push(setTimeout(()=>{ if(!done){ stopAll(); fail(new Error("timeout")); } }, 30000));
+    ENDPOINTS.forEach((url,i)=>{
+      timers.push(setTimeout(()=>{
+        if (done) return;
+        fetch(url,{method:"POST",body,headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctls[i].signal})
+          .then(res=>{ if(!res.ok) throw new Error("HTTP "+res.status); return res.json(); })
+          .then(j=>{ if(done) return; stopAll(); ok(j.elements||[]); })
+          .catch(e=>{ if(!done && ++failed===ENDPOINTS.length){ stopAll(); fail(e); } });
+      }, i*4000));
+    });
+  });
 }
 
 const SKIP_HISTORIC = new Set(["boundary_stone","milestone","wayside_cross","wayside_shrine","memorial_plaque","tomb","grave","yes"]);
@@ -207,18 +216,43 @@ function toPlaces(els, here){
   return out;
 }
 
+// Quick Wi-Fi/cell fix first (usually under a second, accurate to a few dozen metres — plenty for walking).
+// Only if that fails, wait for a full GPS fix.
 function getLocation(){
-  return new Promise((ok,fail)=>{
-    if (!navigator.geolocation) return fail(new Error("nogeo"));
-    navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}), fail, {enableHighAccuracy:true,timeout:20000,maximumAge:60000});
-  });
+  if (!navigator.geolocation) return Promise.reject(new Error("nogeo"));
+  const ask = opts => new Promise((ok,fail)=>navigator.geolocation.getCurrentPosition(
+    p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}), fail, opts));
+  return ask({enableHighAccuracy:false,timeout:6000,maximumAge:120000})
+    .catch(e=> e && e.code===1 ? Promise.reject(e) : ask({enableHighAccuracy:true,timeout:15000,maximumAge:300000}));
 }
 
+let tick = null;
 function setBusy(on,txt){
   state.loading = on;
   const g=$("go"); g.disabled=on; g.classList.toggle("busy",on);
+  clearInterval(tick);
   $("goT").textContent = on ? txt : (state.here ? "Refresh my location" : "What's around me?");
-  $("goS").textContent = on ? "Hang tight, a few seconds" : (state.here ? "Search again from where you are now" : "Uses your current location");
+  if (on){
+    const t0 = Date.now(), s = $("goS");
+    const upd = ()=>{ const sec=Math.round((Date.now()-t0)/1000); s.textContent = sec<3 ? "One moment…" : sec+" s · the free map service can be slow at busy times"; };
+    upd(); tick = setInterval(upd, 1000);
+  } else {
+    $("goS").textContent = state.here ? "Search again from where you are now" : "Uses your current location";
+  }
+}
+
+// Remember the last search so the list shows instantly when you reopen the app,
+// and a refresh from the same spot doesn't re-download everything.
+const KEEP = ["name","name:en","amenity","tourism","historic","leisure","shop","man_made","natural","memorial","religion","building","wikipedia","wikidata","cuisine","opening_hours","website","contact:website"];
+function saveLast(here,min,els){
+  const slim = els.map(e=>{ const t={}; for (const k of KEEP) if (e.tags && e.tags[k]!=null) t[k]=e.tags[k]; const p=e.center||e; return {type:e.type,id:e.id,lat:p.lat,lon:p.lon,tags:t}; });
+  store.set("last",{lat:here.lat,lon:here.lon,min,at:Date.now(),els:slim});
+}
+function loadLast(){
+  const L = store.get("last",null);
+  if (!L || !L.els || Date.now()-L.at > 6*3600*1000) return;
+  const here = {lat:L.lat,lon:L.lon};
+  state.here = here; state.fetchedMin = L.min; state.places = toPlaces(L.els, here); state.savedAt = L.at;
 }
 
 async function run(){
@@ -227,9 +261,16 @@ async function run(){
   try{
     setBusy(true,"Finding you…");
     const here = await getLocation();
-    setBusy(true,"Looking around…");
-    const els = await fetchPlaces(here.lat, here.lon, radiusFor(+walk.value));
-    state.here = here; state.fetchedMin = +walk.value; state.places = toPlaces(els, here); state.open = null;
+    const min = +walk.value, L = store.get("last",null);
+    let els;
+    if (L && L.els && min<=L.min && Date.now()-L.at < 20*60*1000 && dist(here,L) < 60){
+      els = L.els;                                   // same spot, recent: reuse
+    } else {
+      setBusy(true,"Looking around…");
+      els = await fetchPlaces(here.lat, here.lon, radiusFor(min));
+      try{ saveLast(here,min,els); }catch(e){}
+    }
+    state.here = here; state.fetchedMin = Math.max(min, L && els===L.els ? L.min : 0); state.places = toPlaces(els, here); state.open = null; state.savedAt = 0;
     setBusy(false); render();
   }catch(e){
     setBusy(false);
@@ -254,12 +295,14 @@ function render(){
   if (!state.here) return;
   let list = state.cat==="all" ? inRange : inRange.filter(p=>p.cat===state.cat);
   list = list.slice().sort(state.sort==="famous" ? (a,b)=>(b.famous-a.famous)||(a.d-b.d) : (a,b)=>a.d-b.d);
+  const ago = state.savedAt ? Math.max(1,Math.round((Date.now()-state.savedAt)/60000)) : 0;
+  const saved = ago ? `<div class="msg"><b>Your last search, ${ago<60?ago+" min":Math.round(ago/60)+" h"} ago.</b> Tap the red button for where you are now.</div>` : "";
   const more = lim > state.fetchedMin ? `<button class="again" id="again">Search out to ${lim} min</button>` : "";
   const head = `<div class="bar"><span>${list.length} place${list.length===1?"":"s"} within ${lim} min</span>
     <div class="seg" role="group" aria-label="Sort"><button data-sort="near" aria-pressed="${state.sort==="near"}">Closest</button><button data-sort="famous" aria-pressed="${state.sort==="famous"}">Famous first</button></div></div>`;
   if (!list.length){ $("out").innerHTML = head + more + `<div class="msg"><b>Nothing here yet.</b> Try a longer walk or "Everything".</div>`; return; }
   const shown = list.slice(0,400);
-  $("out").innerHTML = head + more + "<ul>" + shown.map(p=>{
+  $("out").innerHTML = saved + head + more + "<ul>" + shown.map(p=>{
     const c = CAT[p.cat]; const open = state.open===p.id;
     const dest = p.lat+","+p.lon;
     const wikiUrl = p.wiki && p.wiki.includes(":") ? "https://"+p.wiki.split(":")[0]+".wikipedia.org/wiki/"+encodeURIComponent(p.wiki.slice(p.wiki.indexOf(":")+1).replace(/ /g,"_")) : "";
@@ -293,7 +336,7 @@ document.addEventListener("click", e=>{
   if (it){ state.open = state.open===it.dataset.id ? null : it.dataset.id; render(); }
 });
 
-showWalk(); render();
+loadLast(); showWalk(); setBusy(false); render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
