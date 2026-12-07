@@ -23,6 +23,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1222;--card:#181c33;--card2:#232845;--line:#272c4a;--ink:#f3f4ff;--mute:#a4a9c7;--blue:#7b9cff;--violet:#a48bff;--coral:#ff8a6b;--blue2:#222a55;--gold:#ffc94d;--red:#ff6b9a;--sky:linear-gradient(165deg,#0d1433 0%,#2f2366 55%,#8a3a6a 100%);--sh:0 10px 26px -16px rgba(0,0,0,.8)}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+html{scroll-padding-top:72px}
 body{transition:background .3s,color .3s;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
 .serif{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.01em}
 button,input{font:inherit;color:inherit}
@@ -61,7 +62,7 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
 @keyframes float{50%{transform:translateY(-8px)}}
 </style>
 <header class="top">
-  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v13</span></h2>
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v14</span></h2>
   <div class="tools">
     <button class="ib" id="themeBtn" aria-label="Theme: automatic"></button>
     <button class="ib pri" id="topGo" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -176,6 +177,17 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .mapb{min-height:48px;font-size:15px;border-radius:14px;padding:0 14px;white-space:nowrap;flex:none;gap:8px}
 @media(max-width:440px){.mapb span{display:none}.mapb{padding:0 12px}.seg button{padding:0 10px}}
 .bar.guides .tabs,.bar.guides .r2,.bar.guides #mapBtn{display:none}
+.tabtitle{margin:0;font-size:22px}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.bnav button{position:relative;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;padding:4px 2px;font-size:11.5px;line-height:1.15;color:var(--mute);border-radius:14px;text-align:center}
+.bnav .bi{width:54px;height:30px;border-radius:999px;display:grid;place-items:center;transition:background .2s}
+.bnav button[aria-pressed=true]{color:var(--ink);font-weight:700}
+.bnav button[aria-pressed=true] .bi{background:linear-gradient(135deg,#3d63ff,#7a5cff);color:#fff}
+#tShops[aria-pressed=true] .bi{background:linear-gradient(135deg,#d69e2e,#b7791f)}
+.bnav em{position:absolute;top:0;left:calc(50% + 12px);font-style:normal;font-size:11px;font-weight:700;background:var(--coral);color:#fff;border-radius:999px;padding:1px 6px;min-width:18px}
+.bnav em[hidden]{display:none}
+.lux-head{margin:18px 0 4px;font-size:24px;line-height:1.2}
 .offline{position:sticky;top:69px;z-index:19;background:#3a2a00;color:#ffe9a8;text-align:center;font-size:14px;padding:8px 16px}
 .offline[hidden]{display:none}
 .cities,.days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:14px}
@@ -196,6 +208,8 @@ ol.tl{list-style:none;margin:8px 0 0;padding:0 0 0 18px;border-left:3px dashed c
 .gd{align-self:center;color:var(--mute);font-size:13px}
 .tips{margin-top:16px;line-height:1.7}
 .plan{margin:10px 0 0;color:var(--mute);font-size:14px}
+.lsubs button em{font-style:normal;opacity:.65;margin-left:4px;font-size:13px}
+.lsubs button[aria-pressed=true]{background:linear-gradient(135deg,#d69e2e,#b7791f)}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:10px;background:var(--card);border-radius:14px;padding:4px}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;border:0;background:none;border-radius:10px;padding:0 12px;min-height:40px;font-size:15px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:6px}
@@ -211,7 +225,7 @@ ol.tl{list-style:none;margin:8px 0 0;padding:0 0 0 18px;border-left:3px dashed c
 </style>
   <div class="bar" id="bar">
     <div class="r1">
-      <div class="seg" role="group" aria-label="Show"><button id="tNear" aria-pressed="true">Nearby (0)</button><button id="tSaved" aria-pressed="false">Saved (0)</button><button id="tGuides" aria-pressed="false">Guides</button></div>
+      <h3 class="serif tabtitle" id="tabTitle">Nearby</h3>
       <button class="btn ghost mapb" id="mapBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span id="mapT">Map</span></button>
     </div>
     <div class="tabs" id="tabs" role="group" aria-label="Category"></div>
@@ -233,7 +247,7 @@ ul.list.anim>li{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
 .pc.wig{animation:wig .6s ease both!important;outline:3px solid var(--coral);outline-offset:-3px}
 @keyframes wig{20%{transform:rotate(-1.5deg) scale(1.02)}40%{transform:rotate(1.5deg) scale(1.02)}60%{transform:rotate(-1deg)}80%{transform:rotate(.5deg)}}
-.dice{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;min-height:54px;padding:0 20px 0 16px;background:linear-gradient(135deg,var(--coral),var(--violet));color:#fff;font-weight:700;box-shadow:0 12px 26px -10px rgba(122,92,255,.7)}
+.dice{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;min-height:54px;padding:0 20px 0 16px;background:linear-gradient(135deg,var(--coral),var(--violet));color:#fff;font-weight:700;box-shadow:0 12px 26px -10px rgba(122,92,255,.7)}
 .dice[hidden]{display:none}
 .dice:active svg{transform:rotate(90deg)}
 .dice svg{transition:transform .3s}
@@ -257,15 +271,21 @@ ul.list.anim>li{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
 .acts a{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .acts a.pri{background:var(--blue);color:#fff}
 @media (max-width:420px){.det{padding-left:16px}.pc .hd{padding-left:12px}.ic{width:40px;height:40px}}
-.foot{font-size:12px;color:var(--mute);text-align:center;margin:28px 0 96px}
+.foot{font-size:12px;color:var(--mute);text-align:center;margin:28px 0 70px}
 .foot a{color:inherit}
 .leaflet-popup-content{font:14px/1.4 Figtree,system-ui,sans-serif}
 .leaflet-popup-content a{font-weight:600}
 </style>
   <div id="map" hidden></div>
+  <nav class="bnav" aria-label="Sections">
+    <button id="tNear" aria-pressed="true"><span class="bi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>Explore<em id="bNear" hidden></em></button>
+    <button id="tSaved" aria-pressed="false"><span class="bi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.2-9.4A5 5 0 0 1 12 6.6a5 5 0 0 1 9.2 4.5c-1.7 4.8-9.2 9.4-9.2 9.4z"/></svg></span>Saved<em id="bSaved" hidden></em></button>
+    <button id="tGuides" aria-pressed="false"><span class="bi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></span>Guides</button>
+    <button id="tShops" aria-pressed="false"><span class="bi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.5"/><path d="M12 9.5V12l1.6 1.2M9.2 7.2 9.8 3h4.4l.6 4.2M9.2 16.8l.6 4.2h4.4l.6-4.2"/></svg></span>Scents &amp; Watches<em id="bShops" hidden></em></button>
+  </nav>
   <button class="dice" id="dice" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Surprise me</button>
   <div id="out"></div>
-  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v13 · updated Dec 6, 2026</p>
+  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v14 · updated Dec 6, 2026</p>
 </main>
 
 <script>
@@ -282,7 +302,8 @@ const CATS = [
   {id:"drink", label:"Bars", color:"#c2255c", icon:'<path d="M5 4h14l-7 8zM12 12v8M8 20h8"/>'},
   {id:"cult",  label:"Museums & shows", color:"#7048e8", icon:'<path d="M4 9a2 2 0 0 0 0 4v5h16v-5a2 2 0 0 1 0-4V5H4z"/><path d="M14 5v13" stroke-dasharray="2 2"/>'},
   {id:"park",  label:"Parks", color:"#5c940d", icon:'<path d="M12 22v-5M12 2l7 9h-3.5l4.5 6H4l4.5-6H5z"/>'},
-  {id:"shop",  label:"Shopping", color:"#1971c2", icon:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>'}
+  {id:"shop",  label:"Shopping", color:"#1971c2", icon:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>'},
+  {id:"lux",   label:"Scents & watches", color:"#b7791f", icon:'<circle cx="12" cy="12" r="5.5"/><path d="M12 9.5V12l1.6 1.2M9.2 7.2 9.8 3h4.4l.6 4.2M9.2 16.8l.6 4.2h4.4l.6-4.2"/>'}
 ];
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 const SPOTS = [
@@ -326,12 +347,28 @@ function notableChurch(t){
     /cathedral|basilica|duomo|katedr|kathedr|cathédrale|catedral|\bdom\b/i.test(t.name||""));
 }
 
+// ---------- Scents & watches ----------
+const LUX_DEPT  = /macy|nordstrom|bloomingdale|neiman|saks|rinascente|galeries lafayette|harrods|selfridges|kadewe|el corte ingl|coin excelsior|excelsior milano|kotva|de gaulle|department store|grandi magazzini/i;
+const LUX_WATCH = /rolex|omega|tag ?heuer|tudor|breitling|hublot|patek|audemars|iwc|panerai|longines|tissot|swatch|seiko|zenith|jaeger|vacheron|bucherer|tourbillon|chrono|watch|orolog|hodin|uhren|montre/i;
+const LUX_FRAG  = /sephora|douglas|marionnaud|diptyque|le labo|jo malone|byredo|kurkdjian|creed|penhaligon|acqua di parma|santa maria novella|malle|xerjoff|kilian|guerlain|aesop|fragonard|parfum|profum|perfum|fragranc|scent|niche/i;
+const LUX_LABEL = {dept:"Department store · fragrance & watches", watch:"Watches", jewel:"Jeweller · may carry watches", frag:"Fragrance"};
+function luxSub(name,hint){
+  if (LUX_DEPT.test(name) || hint==="dept") return "dept";
+  if (LUX_WATCH.test(name)) return "watch";
+  if (LUX_FRAG.test(name)) return "frag";
+  return hint==="cos" ? null : hint;
+}
+
 function classify(t){
   const a=t.amenity, tr=t.tourism, h=t.historic, l=t.leisure, s=t.shop;
   if (a==="place_of_worship" || WORSHIP_HIST.includes(h)){
     if (!notableChurch(t)) return null;
     const n=(t.name||"")+" "+(t.building||"")+" "+(h||"");
     return {c:"sight", k:/basilic/i.test(n)?"Basilica":/cathedral|duomo|katedr|kathedr|cathédrale|catedral/i.test(n)?"Cathedral":/monaster|abbey|klášter/i.test(n)?"Monastery":"Famous church"};
+  }
+  if (["perfumery","watches","jewelry","department_store","cosmetics"].includes(s)){
+    const sub = luxSub(t.name||"", {perfumery:"frag",watches:"watch",jewelry:"jewel",department_store:"dept",cosmetics:"cos"}[s]);
+    return sub ? {c:"lux", k:LUX_LABEL[sub], sub} : null;
   }
   if (FUN_LEISURE[l]) return {c:"fun", k:FUN_LEISURE[l]};
   if (FUN_SPORT[t.sport]) return {c:"fun", k:FUN_SPORT[t.sport]};
@@ -410,6 +447,7 @@ nwr.a["leisure"~"^(park|garden|nature_reserve|water_park|escape_game|amusement_a
 nwr.a["sport"~"^(climbing|karting|laser_tag|paintball)$"];
 nwr.a["shop"="mall"];
 nwr.a["landuse"="retail"];
+nwr.a["shop"~"^(perfumery|watches|jewelry|department_store|cosmetics)$"];
 nwr.a["shop"~"^(bakery|pastry|chocolate|confectionery|deli|cheese|ice_cream|wine|books|antiques)$"];
 nwr.a["man_made"~"^(tower|lighthouse|bridge)$"];
 nwr.a["place"="square"];
@@ -451,7 +489,7 @@ function toPlaces(els, here){
     if (seen.has(key)) continue; seen.add(key);
     const k = classify(t); if (!k) continue;
     const d = edgeDist(here,p);
-    out.push({ id:e.type+e.id, name, local: t["name:en"] && t["name:en"]!==t.name ? t.name : "", cat:k.c, kind:k.k, lat:p.lat, lon:p.lon, d, min:minutesFor(d),
+    out.push({ id:e.type+e.id, sub:k.sub||"", name, local: t["name:en"] && t["name:en"]!==t.name ? t.name : "", cat:k.c, kind:k.k, lat:p.lat, lon:p.lon, d, min:minutesFor(d),
       famous: !!(t.wikipedia || t.wikidata), tourist: !!(t.tourism || t.heritage), wiki:t.wikipedia||"", cuisine:t.cuisine||"", hours:t.opening_hours||"", web:t.website||t["contact:website"]||"" });
   }
   return out;
@@ -548,16 +586,16 @@ function showLoc(){
 const KEEP = ["name","name:en","amenity","tourism","historic","leisure","shop","man_made","natural","memorial","religion","building","heritage","place","landuse","sport","brand","wikipedia","wikidata","cuisine","opening_hours","website","contact:website"];
 function saveLast(here,min,els,src,label){
   const slim = els.map(e=>{ const t={}; for (const k of KEEP) if (e.tags && e.tags[k]!=null) t[k]=e.tags[k]; const p=geo(e); const o={type:e.type,id:e.id,lat:p.lat,lon:p.lon,tags:t}; if (p.b) o.b=p.b; return o; });
-  store.set("last5",{lat:here.lat,lon:here.lon,min,at:Date.now(),els:slim,src,label});
+  store.set("last6",{lat:here.lat,lon:here.lon,min,at:Date.now(),els:slim,src,label});
 }
 function loadLast(){
-  const C = store.get("gc3",[]); const c = C[0];
+  const C = store.get("gc4",[]); const c = C[0];
   if (c && state.gkey && state.useG && Date.now()-c.at < 30*60*1000){
-    state.here = {lat:c.lat,lon:c.lon}; state.src="gps"; state.label=(store.get("last5",null)||{}).label||"";
+    state.here = {lat:c.lat,lon:c.lon}; state.src="gps"; state.label=(store.get("last6",null)||{}).label||"";
     state.places = withDist(c.raw,state.here); state.glist = state.places; state.gmin = c.min; state.fetchedMin = c.min;
     state.source = "google"; state.savedAt = c.at; return;
   }
-  const L = store.get("last5",null);
+  const L = store.get("last6",null);
   if (!L || !L.els || Date.now()-L.at > 6*3600*1000) return;
   state.here = {lat:L.lat,lon:L.lon}; state.src = L.src||"gps"; state.label = L.label||"";
   state.fetchedMin = L.min; state.places = toPlaces(L.els, state.here); state.savedAt = L.at;
@@ -566,7 +604,7 @@ function loadLast(){
 // origin: undefined = use GPS; otherwise {lat,lon,label,src}
 // Google is the main source when a key is saved; the free OpenStreetMap data is the automatic backup.
 async function osmFor(here,min,src,label){
-  const L = store.get("last5",null);
+  const L = store.get("last6",null);
   const reuse = L && L.els && min<=L.min && Date.now()-L.at < 20*60*1000 && dist(here,L) < 60;
   let els;
   if (reuse) els = L.els;
@@ -602,7 +640,7 @@ async function run(origin){
     setBusy(false); showLoc(); renderG(); render();
     if (why && state.sort==="reviews"){ state.sort="top"; render(); }
     else if (state.sort==="reviews" && source!=="google") loadGoogle(false);
-    if (src==="gps" && !label){ placeName(here.lat,here.lon).then(n=>{ if(n && state.here===here){ state.label=n; showLoc(); try{ const X=store.get("last5",null); if(X){X.label=n;store.set("last5",X);} }catch(e){} } }); }
+    if (src==="gps" && !label){ placeName(here.lat,here.lon).then(n=>{ if(n && state.here===here){ state.label=n; showLoc(); try{ const X=store.get("last6",null); if(X){X.label=n;store.set("last6",X);} }catch(e){} } }); }
   }catch(e){
     setBusy(false);
     let t = ["Couldn't load places","Check your internet connection and try again. The free map service can be busy, so a second try often works."];
@@ -620,7 +658,7 @@ function showMsg(title,body,err){
 
 // ---------- Google (uses your own key; the key stays on this phone) ----------
 const G_BUDGET = 900;    // requests allowed per month (Google gives 1,000 free; 100 kept as a safety margin)
-const G_PER = 7;         // requests per refresh (one per group below)
+const G_PER = 10;        // requests per refresh (7 place groups + 3 for Scents & Watches)
 const G_MIN_LEFT = 5;    // below this many refreshes left, switch to the free data until next month
 const G_GROUPS = [
   {cat:"sight", t:["tourist_attraction","historical_landmark","monument","plaza"], safe:["tourist_attraction"]},
@@ -629,7 +667,8 @@ const G_GROUPS = [
   {cat:"food",  t:["restaurant"], safe:["restaurant"]},
   {cat:"food",  t:["cafe","bakery","ice_cream_shop"], safe:["cafe","bakery"]},
   {cat:"drink", t:["bar","night_club","pub","wine_bar"], safe:["bar","night_club"]},
-  {cat:"park",  t:["park","shopping_mall","market"], safe:["park","shopping_mall"]}
+  {cat:"park",  t:["park","shopping_mall","market"], safe:["park","shopping_mall"]},
+  {cat:"lux",   t:["department_store","jewelry_store"], safe:["department_store","jewelry_store"]}
 ];
 const G_WHY = {locked:"monthly allowance used up — back on "+(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1).toLocaleDateString(undefined,{month:"short",day:"numeric"});})(),
   daily:"Google's daily limit reached", key:"Google didn't accept the key", net:"couldn't reach Google"};
@@ -655,13 +694,26 @@ async function gRequest(types,here,radius){
   return (await r.json()).places || [];
 }
 
+const G_TEXT = [{q:"perfume shop", hint:"frag"},{q:"watch store", hint:"watch"}];
+async function gTextReq(q,here,radius){
+  gAdd(1);
+  const dLat = radius/111320, dLon = radius/(111320*Math.cos(here.lat*Math.PI/180));
+  const r = await fetch("https://places.googleapis.com/v1/places:searchText",{method:"POST",
+    headers:{"Content-Type":"application/json","X-Goog-Api-Key":state.gkey,
+      "X-Goog-FieldMask":"places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.types,places.googleMapsUri,places.currentOpeningHours.openNow,places.websiteUri"},
+    body:JSON.stringify({textQuery:q,maxResultCount:20,
+      locationRestriction:{rectangle:{low:{latitude:here.lat-dLat,longitude:here.lon-dLon},high:{latitude:here.lat+dLat,longitude:here.lon+dLon}}}})});
+  if (!r.ok){ const e=new Error("g"+r.status); e.status=r.status; throw e; }
+  return (await r.json()).places || [];
+}
 async function fetchGoogle(here,min){
   const radius = Math.max(250, radiusFor(min));
   const one = async grp=>{
     try{ return {grp, places: await gRequest(grp.t,here,radius)}; }
     catch(e){ if (e.status===400 && grp.safe.length<grp.t.length) return {grp, places: await gRequest(grp.safe,here,radius)}; throw e; }
   };
-  const res = await Promise.allSettled(G_GROUPS.map(one));
+  const textOne = async tq=>({grp:{cat:"lux",hint:tq.hint}, places: await gTextReq(tq.q,here,radius)});
+  const res = await Promise.allSettled([...G_GROUPS.map(one), ...G_TEXT.map(textOne)]);
   const ok = res.filter(x=>x.status==="fulfilled").map(x=>x.value);
   if (!ok.length) throw res[0].reason;
   const seen = new Set(), raw = [];
@@ -670,8 +722,12 @@ async function fetchGoogle(here,min){
     const types = g.types||[];
     let cat = grp.cat;
     if (cat==="park" && (types.includes("shopping_mall")||types.includes("market")) && !types.includes("park")) cat = "shop";
-    raw.push({id:"g:"+g.id, g:1, name:(g.displayName&&g.displayName.text)||"Place", cat,
-      kind:(g.primaryTypeDisplayName&&g.primaryTypeDisplayName.text)||"Place", lat:g.location.latitude, lon:g.location.longitude,
+    const nm = (g.displayName&&g.displayName.text)||"Place";
+    let sub = "", kind = (g.primaryTypeDisplayName&&g.primaryTypeDisplayName.text)||"Place";
+    if (cat==="lux"){ sub = luxSub(nm, grp.hint || (types.includes("department_store") ? "dept" : "jewel")) || "frag"; kind = LUX_LABEL[sub]; }
+    else if (types.includes("department_store")){ cat = "lux"; sub = "dept"; kind = LUX_LABEL.dept; }
+    raw.push({id:"g:"+g.id, g:1, sub, name:nm, cat,
+      kind, lat:g.location.latitude, lon:g.location.longitude,
       rating:g.rating||0, reviews:g.userRatingCount||0, gurl:g.googleMapsUri||"", web:g.websiteUri||"",
       openNow: g.currentOpeningHours ? !!g.currentOpeningHours.openNow : null});
   }
@@ -681,11 +737,11 @@ async function fetchGoogle(here,min){
 // Reuse a recent Google answer when you've moved less than ~200 m (saves your allowance).
 function withDist(raw,here){ return raw.map(p=>{ const d=dist(here,p); return {...p, d, min:minutesFor(d), famous:p.reviews>=10000}; }); }
 async function googleFor(here,min,force){
-  const C = store.get("gc3",[]).filter(c=>Date.now()-c.at < 30*60*1000);
+  const C = store.get("gc4",[]).filter(c=>Date.now()-c.at < 30*60*1000);
   const hit = !force && C.find(c=>dist(here,c)<200 && min<=c.min);
   if (hit) return {list:withDist(hit.raw,here), min:hit.min};
   const raw = await fetchGoogle(here,min);
-  C.unshift({lat:here.lat,lon:here.lon,min,at:Date.now(),raw}); store.set("gc3",C.slice(0,4));
+  C.unshift({lat:here.lat,lon:here.lon,min,at:Date.now(),raw}); store.set("gc4",C.slice(0,4));
   return {list:withDist(raw,here), min};
 }
 
@@ -715,7 +771,7 @@ function renderG(){
     <p><b style="color:var(--ink)">${left} Google refreshes left this month</b> · resets ${esc(gResets())}</p>
     <div class="meter"><i style="width:${pct}%"></i></div>
     <label style="display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-weight:600"><input type="checkbox" id="gUse" ${state.useG?"checked":""} style="width:22px;height:22px;flex:none;min-height:0"> Use Google for the main list</label>
-    <p>Each refresh asks Google for the most popular places in ${G_PER} groups (${G_PER} requests). Refreshing within ~200 m of your last spot in the next 30 minutes is free. This phone has counted ${used} of ${G_BUDGET} this month; below ${G_MIN_LEFT} refreshes it switches to the free map data until the 1st.</p>
+    <p>Each refresh asks Google for the most popular places plus fragrance & watch shops (${G_PER} requests). Refreshing within ~200 m of your last spot in the next 30 minutes is free. This phone has counted ${used} of ${G_BUDGET} this month; below ${G_MIN_LEFT} refreshes it switches to the free map data until the 1st.</p>
     <button class="btn ghost" id="gRemove" type="button">Remove key from this phone</button>`
   : `<p>Add your own Google Maps key to get Google ratings, review counts and “open now”. Your key is stored only on this phone, never online.</p>
     <div class="krow"><input id="gIn" type="password" placeholder="Paste key (starts with AIza)" autocomplete="off" aria-label="Google API key"><button class="btn" id="gSave" type="button">Save</button></div>`;
@@ -731,27 +787,30 @@ function toggleSave(p){
 function currentList(osmOnly){
   const lim = +walk.value;
   if (!osmOnly && state.sort==="reviews" && state.tab==="near"){
-    const g = (state.glist||[]).filter(p=>p.min<=lim && (state.cat==="all"||p.cat===state.cat));
+    const g = (state.glist||[]).filter(p=>p.cat!=="lux" && p.min<=lim && (state.cat==="all"||p.cat===state.cat));
     return g.sort((a,b)=>b.reviews-a.reviews || b.rating-a.rating);
   }
   if (state.tab==="saved"){
     return state.saved.map(s=>{ const d = state.here ? dist(state.here,s) : 0; return {...s, d, min: state.here ? minutesFor(d) : 0}; })
       .filter(p=>state.cat==="all"||p.cat===state.cat);
   }
-  const inRange = state.places.filter(p=>p.min<=lim);
+  const inRange = state.places.filter(p=>p.cat!=="lux" && p.min<=lim);
   let list = state.cat==="all" ? inRange : inRange.filter(p=>p.cat===state.cat);
   return list.slice().sort(state.sort==="near" ? (a,b)=>a.d-b.d : (a,b)=>score(b)-score(a));
 }
 
 function renderBar(){
   const lim = +walk.value;
-  const pool = state.tab!=="near" ? state.saved : (state.sort==="reviews" ? (state.glist||[]) : state.places).filter(p=>p.min<=lim);
+  const pool = state.tab!=="near" ? state.saved : (state.sort==="reviews" ? (state.glist||[]) : state.places).filter(p=>p.cat!=="lux" && p.min<=lim);
   const counts = {}; for (const p of pool) counts[p.cat]=(counts[p.cat]||0)+1;
-  $("tNear").textContent = "Nearby ("+state.places.filter(p=>p.min<=lim).length+")";
-  $("tSaved").textContent = "Saved ("+state.saved.length+")";
+  const nNear = state.places.filter(p=>p.cat!=="lux" && p.min<=lim).length, nLux = state.places.filter(p=>p.cat==="lux" && p.min<=lim).length;
+  const badge = (id,n)=>{ $(id).hidden = !n; $(id).textContent = n>99?"99+":n; };
+  badge("bNear", state.here?nNear:0); badge("bSaved", state.saved.length); badge("bShops", state.here?nLux:0);
+  $("tShops").setAttribute("aria-pressed", state.tab==="shops");
+  $("tabTitle").textContent = {near:"Nearby", saved:"Saved", guides:"City guides", shops:"Scents & watches"}[state.tab];
   $("tNear").setAttribute("aria-pressed", state.tab==="near"); $("tSaved").setAttribute("aria-pressed", state.tab==="saved"); $("tGuides").setAttribute("aria-pressed", state.tab==="guides");
-  $("bar").classList.toggle("guides", state.tab==="guides");
-  $("tabs").innerHTML = CATS.map(c=>`<button data-cat="${c.id}" aria-pressed="${state.cat===c.id}" style="--c:${c.color}">${c.id==="all"?"":icon(c.id,16)}${esc(c.label)} <em>${c.id==="all"?pool.length:(counts[c.id]||0)}</em></button>`).join("");
+  $("bar").classList.toggle("guides", state.tab==="guides" || state.tab==="shops");
+  $("tabs").innerHTML = CATS.filter(c=>c.id!=="lux" || state.tab==="saved").map(c=>`<button data-cat="${c.id}" aria-pressed="${state.cat===c.id}" style="--c:${c.color}">${c.id==="all"?"":icon(c.id,16)}${esc(c.label)} <em>${c.id==="all"?pool.length:(counts[c.id]||0)}</em></button>`).join("");
   document.querySelectorAll(".sort button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.sort===state.sort));
   $("mapT").textContent = state.map ? "List" : "Map";
 }
@@ -787,6 +846,7 @@ function render(){
   setTimeout(()=>{ state.anim = false; }, 0);
   showNet();
   if (state.tab==="guides"){ $("dice").hidden = true; $("map").hidden = true; renderGuides(); return; }
+  if (state.tab==="shops"){ $("dice").hidden = true; $("map").hidden = true; renderShops(); return; }
   $("map").hidden = !state.map;
   $("dice").hidden = !(state.here && !state.map && currentList().length > 1);
   const OSM = '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
@@ -829,7 +889,7 @@ function mapList(){
   if (state.tab==="saved") return currentList();
   if (state.source==="google" && gmOK()) return currentList();
   const src = state.source==="google" ? (state.osm||[]) : state.places;
-  let l = src.filter(p=>p.min<=lim && (state.cat==="all"||p.cat===state.cat));
+  let l = src.filter(p=>p.cat!=="lux" && p.min<=lim && (state.cat==="all"||p.cat===state.cat));
   return l.sort(state.sort==="near" ? (a,b)=>a.d-b.d : (a,b)=>score(b)-score(a));
 }
 async function ensureOsmForMap(){
@@ -1064,6 +1124,22 @@ function gCat(types){
   return "sight";
 }
 
+// ---------- Scents & Watches tab (filled by the same refresh as Explore — no extra searches) ----------
+state.lsub = "all";
+function renderShops(){
+  const lim = +walk.value;
+  if (!state.here){ showMsg("Find your location first","Tap the blue button (or a Prague/Milan spot). Fragrance shops, watch boutiques and department stores load with the same search."); return; }
+  const all = state.places.filter(p=>p.cat==="lux" && p.min<=lim).sort((a,b)=>a.d-b.d);
+  const subOf = p => p.sub || "frag";
+  const n = k => k==="all" ? all.length : all.filter(p=>k==="watch" ? (subOf(p)==="watch"||subOf(p)==="jewel") : subOf(p)===k).length;
+  const chips = [["all","All"],["frag","Fragrance"],["watch","Watches"],["dept","Department stores"]].map(([k,l])=>`<button data-lsub="${k}" aria-pressed="${state.lsub===k}">${l} <em>${n(k)}</em></button>`).join("");
+  const list = state.lsub==="all" ? all : all.filter(p=>state.lsub==="watch" ? (subOf(p)==="watch"||subOf(p)==="jewel") : subOf(p)===state.lsub);
+  const head = `<div class="cities lsubs" role="group" aria-label="Shop type">${chips}</div><p class="plan">Within a ${lim}-minute walk · closest first</p>`;
+  const tail = `<p class="foot" style="margin:10px 0 0">Department stores (like Macy's, Nordstrom or Rinascente) carry both fragrance and watches. These shops come with your normal refresh — no extra searches.</p>`;
+  if (!list.length){ $("out").innerHTML = head + `<div class="msg"><b>Nothing found within ${lim} min</b>${state.lsub==="all"?"Slide to a longer walk and refresh, or tap a city spot.":"Try “All”, or a longer walk."}</div>` + tail; return; }
+  $("out").innerHTML = head + `<ul class="list${state.anim?" anim":""}">${list.slice(0,150).map(card).join("")}</ul>` + tail;
+}
+
 // ---------- offline ----------
 function showNet(){ $("offline").hidden = navigator.onLine !== false; }
 window.addEventListener("online", showNet); window.addEventListener("offline", showNet);
@@ -1128,11 +1204,15 @@ $("sForm").addEventListener("submit", async e=>{
   }catch(err){ setBusy(false); showMsg("Search isn't working right now","Check your internet connection and try again.",true); }
 });
 walk.addEventListener("input", ()=>{ showWalk(); store.set("walk",+walk.value); render(); });
-$("tNear").addEventListener("click", ()=>{ state.tab="near"; render(); });
-$("tSaved").addEventListener("click", ()=>{ state.tab="saved"; render(); });
-$("tGuides").addEventListener("click", ()=>{ state.tab="guides"; state.ganim = true; render(); });
+$("tNear").addEventListener("click", ()=>{ state.tab="near"; render(); state.here ? toBar() : window.scrollTo({top:0,behavior:"smooth"}); });
+$("tSaved").addEventListener("click", ()=>{ state.tab="saved"; render(); toBar(); });
+$("tGuides").addEventListener("click", ()=>{ state.tab="guides"; state.ganim = true; render(); toBar(); });
+$("tShops").addEventListener("click", ()=>{ state.tab="shops"; state.anim = true; render(); toBar(); });
+function toBar(){ if (state.here) $("bar").scrollIntoView({behavior:"smooth",block:"start"}); }
 $("mapBtn").addEventListener("click", ()=>{ state.map=!state.map; $("map").hidden=!state.map; render(); if (state.map) ensureOsmForMap(); });
 document.addEventListener("click", e=>{
+  const ls = e.target.closest("[data-lsub]");
+  if (ls){ state.lsub = ls.dataset.lsub; render(); return; }
   const gc = e.target.closest("[data-gcity]");
   if (gc){ state.gcity = gc.dataset.gcity; state.gday = null; state.ganim = true; render(); return; }
   const gd = e.target.closest("[data-gday]");
@@ -1150,7 +1230,7 @@ document.addEventListener("click", e=>{
   if (e.target.closest("#gagain")){ state.source==="google" ? run(state.src==="gps"?undefined:{lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}) : loadGoogle(true); return; }
   if (e.target.closest("#gSave")){ const v=($("gIn").value||"").trim(); if (v){ state.gkey=v; store.set("gkey",v); state.gerr=""; renderG(); if (state.here) run(state.src==="gps"?undefined:{lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); else render(); } return; }
   if (e.target.closest("#gRemove")){ state.gkey=""; store.set("gkey",""); state.glist=null; state.source="osm"; renderG(); if (state.here) run(state.src==="gps"?undefined:{lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); else render(); return; }
-  if (e.target.closest("#again")){ state.source==="google" && store.set("gc3",[]); state.src==="gps" ? run() : run({lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); return; }
+  if (e.target.closest("#again")){ state.source==="google" && store.set("gc4",[]); state.src==="gps" ? run() : run({lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); return; }
   const h = e.target.closest("[data-save]");
   if (h){ const id=h.dataset.save; const p = state.places.find(x=>x.id===id) || (state.glist||[]).find(x=>x.id===id) || (state.pop ? state.pop.raw.find(x=>x.id===id) : null) || state.saved.find(x=>x.id===id); if (p){ toggleSave(p); render(); } return; }
   const o = e.target.closest(".open");
