@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+<title>Nearby Walk</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a confident pocket travel guide — calm, editorial, quick to use
+   IDEA: a city guidebook page that knows where you're standing
+   PICTURE: the location card + big blue action, then rich place cards
+   COLOUR: white page, warm stone cards, one strong blue; category colours only on small icons
+   TYPE: Fraunces serif for headings and place names, Figtree for everything else */
+:root{--bg:#fff;--card:#f5f4f1;--card2:#ecebe6;--line:#e4e2dc;--ink:#16171a;--mute:#6d6b66;--blue:#1d4ed8;--blue2:#e7edfd;--gold:#a86b00;--red:#d6336c;--sh:0 1px 2px rgba(20,20,20,.05),0 8px 24px -12px rgba(20,20,20,.12)}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1b1c20;--card2:#25262b;--line:#2c2d33;--ink:#f2f1ee;--mute:#a3a19b;--blue:#5b82ff;--blue2:#1d2645;--gold:#f0c04a;--red:#ff6b9a;--sh:none}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+.serif{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;min-height:48px;padding:0 18px}
+.btn svg{flex:none}
+.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 20px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{font-size:24px;margin:0;display:flex;align-items:center;gap:8px}
+.ver{font:600 12px/1 Figtree,system-ui,sans-serif;letter-spacing:0;color:var(--blue);background:var(--blue2);border-radius:999px;padding:5px 8px;align-self:center}
+.brand i{width:10px;height:10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--blue);display:inline-block}
+.top .btn{min-height:42px;padding:0 14px;font-size:15px;border-radius:12px}
+.wrap{max-width:680px;margin:0 auto;padding:0 20px}
+.hero{padding:26px 0 18px}
+.eyebrow{color:var(--mute);font-size:15px;margin:0 0 6px}
+h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance}
+</style>
+<header class="top">
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v6</span></h2>
+  <button class="btn" id="topGo" aria-label="Use my location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>My location</button>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow" id="eyebrow">Up to 15-minute walking guide</p>
+    <h1 class="serif">Must-do places within a short walk</h1>
+  </section>
+
+<style>
+.loc{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 16px 16px 18px}
+.loc .tx{flex:1}
+.loc small{display:block;color:var(--mute);font-size:14px}
+.loc b{display:block;font-size:22px;line-height:1.2;margin:2px 0}
+.loc .re{flex:none;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.loc .re.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.go{width:100%;margin-top:12px;min-height:60px;font-size:18px;border-radius:16px;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--blue) 80%,transparent)}
+.go[disabled]{opacity:.8}
+.status{min-height:22px;color:var(--mute);font-size:14px;text-align:center;margin:8px 0 0}
+.search{display:flex;align-items:center;gap:10px;margin-top:10px;border:1px solid var(--line);border-radius:16px;padding:0 6px 0 16px;background:var(--bg)}
+.search input{flex:1;border:0;background:none;font-size:16px;min-height:56px;outline:none}
+.search button{flex:none;min-height:44px;border-radius:12px;padding:0 14px;font-size:15px}
+.quick{margin-top:14px;display:grid;gap:8px}
+.qrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.qrow::-webkit-scrollbar{display:none}
+.qrow span{flex:none;color:var(--mute);font-size:14px;width:62px}
+.qrow button{flex:none;border:0;background:var(--card);border-radius:10px;padding:0 14px;min-height:40px;font-size:15px;white-space:nowrap}
+.qrow button:active{background:var(--card2)}
+</style>
+  <section class="loc" aria-live="polite">
+    <div class="tx">
+      <small id="locLbl">Searching from</small>
+      <b class="serif" id="locName">Not set yet</b>
+      <small id="locSub">Tap the blue button, search, or pick a spot</small>
+    </div>
+    <button class="re" id="reBtn" aria-label="Refresh from my GPS location"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+  </section>
+  <button class="btn go" id="go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span id="goT">Find must-dos near me</span></button>
+  <p class="status" id="status"></p>
+  <form class="search" id="sForm" role="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color:var(--mute);flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="sIn" type="search" placeholder="Street, hotel or landmark" autocomplete="off" enterkeyhint="search" aria-label="Search a place to start from">
+    <button class="btn" type="submit">Go</button>
+  </form>
+  <div class="quick" id="quick"></div>
+
+<style>
+.walk{margin-top:18px;background:var(--card);border-radius:20px;padding:16px 18px 10px;border:1px solid var(--line)}
+.walk .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.walk label{font-weight:600}
+.walk output{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:24px;color:var(--blue);white-space:nowrap}
+.walk .hint{color:var(--mute);font-size:14px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:2px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--blue) var(--p,40%),var(--card2) var(--p,40%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--blue);margin-top:-11px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--card2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--blue)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--blue)}
+.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;padding:0 4px}
+</style>
+  <section class="walk">
+    <div class="row"><label for="walk">How far will you walk?</label><output id="wOut">15 min</output></div>
+    <input type="range" id="walk" min="5" max="30" step="5" value="15" aria-describedby="wHint">
+    <div class="ticks" aria-hidden="true"><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
+    <p class="hint" id="wHint">About 0.9 km each way, at a relaxed pace</p>
+  </section>
+
+<style>
+.bar{position:sticky;top:calc(env(safe-area-inset-top) + 67px);z-index:10;background:var(--bg);margin:22px -20px 0;padding:10px 20px 8px;border-bottom:1px solid var(--line)}
+.r1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:2px}
+.seg button{border:0;background:none;border-radius:10px;padding:0 14px;min-height:40px;font-size:15px;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.mapb{min-height:48px;font-size:15px;border-radius:14px;padding:0 14px;white-space:nowrap;flex:none;gap:8px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:10px;background:var(--card);border-radius:14px;padding:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:none;border-radius:10px;padding:0 12px;min-height:40px;font-size:15px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tabs button i{width:8px;height:8px;border-radius:50%}
+.tabs button em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums;opacity:.7}
+.tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.r2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mute)}
+.sort{display:flex;gap:4px}
+.sort button{border:0;background:none;border-radius:999px;padding:0 12px;min-height:36px;font-size:14px;color:var(--mute)}
+.sort button[aria-pressed=true]{background:var(--blue2);color:var(--blue);font-weight:600}
+</style>
+  <div class="bar" id="bar">
+    <div class="r1">
+      <div class="seg" role="group" aria-label="Show"><button id="tNear" aria-pressed="true">Nearby (0)</button><button id="tSaved" aria-pressed="false">Saved (0)</button></div>
+      <button class="btn ghost mapb" id="mapBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span id="mapT">Map</span></button>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Category"></div>
+    <div class="r2"><span id="count"></span><div class="sort" role="group" aria-label="Sort"><button data-sort="top">Top picks</button><button data-sort="near">Closest</button></div></div>
+  </div>
+
+<style>
+#map{height:62vh;min-height:360px;border-radius:20px;margin-top:14px;border:1px solid var(--line);overflow:hidden;background:var(--card)}
+#map[hidden]{display:none}
+.msg{margin-top:14px;padding:18px;border-radius:18px;background:var(--card);color:var(--mute)}
+.msg b{display:block;color:var(--ink);font-size:17px;margin-bottom:2px}
+.msg.err{background:color-mix(in srgb,var(--red) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}
+.msg.err b{color:var(--red)}
+.more{width:100%;margin-top:12px}
+ul.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.pc{background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);overflow:hidden}
+.pc .hd{display:flex;align-items:center;gap:12px;padding:14px 8px 14px 14px}
+.pc .open{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;padding:0;min-height:52px}
+.ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
+.nm{flex:1}
+.nm b{display:block;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;line-height:1.25}
+.nm small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.star{color:var(--gold);font-weight:600}
+.min{flex:none;text-align:right;white-space:nowrap}
+.min b{display:block;font-size:17px}
+.min small{color:var(--mute);font-size:13px}
+.heart{flex:none;width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--mute)}
+.heart[aria-pressed=true]{color:var(--red)}
+.heart[aria-pressed=true] path{fill:currentColor}
+.det{padding:0 16px 16px 70px;color:var(--mute);font-size:14px}
+.det p{margin:0 0 4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts a{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.acts a.pri{background:var(--blue);color:#fff}
+@media (max-width:420px){.det{padding-left:16px}.pc .hd{padding-left:12px}.ic{width:40px;height:40px}}
+.foot{font-size:12px;color:var(--mute);text-align:center;margin:28px 0 24px}
+.foot a{color:inherit}
+.leaflet-popup-content{font:14px/1.4 Figtree,system-ui,sans-serif}
+.leaflet-popup-content a{font-weight:600}
+</style>
+  <div id="map" hidden></div>
+  <div id="out"></div>
+  <p class="foot">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Walk times are estimates.<br>Nearby Walk v6 · updated Dec 6, 2026</p>
+</main>
+
+<script>
+{
+const PACE = 83;      // metres per minute (≈5 km/h, a normal city pace)
+const DETOUR = 1.2;   // streets are ~20% longer than a straight line
+const ENDPOINTS = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+
+const CATS = [
+  {id:"all",   label:"All", color:"#888"},
+  {id:"sight", label:"Landmarks", color:"#e8590c", icon:'<path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-6 10 6"/>'},
+  {id:"fun",   label:"Fun", color:"#e67700", icon:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'},
+  {id:"food",  label:"Food", color:"#2b8a3e", icon:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.5 1.5-3.5 4-3.5 7.5S15 14 17 14"/>'},
+  {id:"drink", label:"Bars", color:"#c2255c", icon:'<path d="M5 4h14l-7 8zM12 12v8M8 20h8"/>'},
+  {id:"cult",  label:"Museums & shows", color:"#7048e8", icon:'<path d="M4 9a2 2 0 0 0 0 4v5h16v-5a2 2 0 0 1 0-4V5H4z"/><path d="M14 5v13" stroke-dasharray="2 2"/>'},
+  {id:"park",  label:"Parks", color:"#5c940d", icon:'<path d="M12 22v-5M12 2l7 9h-3.5l4.5 6H4l4.5-6H5z"/>'},
+  {id:"shop",  label:"Shopping", color:"#1971c2", icon:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>'}
+];
+const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
+const SPOTS = [
+  ["Prague", [["Old Town Square",50.0875,14.4213],["Charles Bridge",50.0865,14.4114],["Malá Strana",50.0881,14.4036],["Wenceslas Square",50.0814,14.4280],["Prague Castle",50.0903,14.4005]]],
+  ["Milan",  [["Duomo",45.4642,9.1900],["Navigli",45.4537,9.1760],["Brera",45.4719,9.1878],["Castello Sforzesco",45.4705,9.1795],["Porta Nuova",45.4840,9.1900]]]
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = { get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+const icon = (c,size=22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${CAT[c].color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT[c].icon}</svg>`;
+const HEART = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.2-9.4A5 5 0 0 1 12 6.6a5 5 0 0 1 9.2 4.5c-1.7 4.8-9.2 9.4-9.2 9.4z"/></svg>';
+
+let state = { places:[], here:null, src:"", label:"", fetchedMin:0, cat:store.get("cat","all"), sort:store.get("sort2","top"),
+  open:null, loading:false, tab:"near", map:false, saved:store.get("saved",[]) };
+if (!CAT[state.cat]) state.cat = "all";
+const walk = $("walk");
+walk.value = store.get("walk",15);
+
+function radiusFor(min){ return Math.round(min*PACE/DETOUR); }
+function minutesFor(m){ return Math.max(1, Math.round(m*DETOUR/PACE)); }
+function fmtDist(m){ return m<1000 ? Math.round(m/10)*10+" m" : (m/1000).toFixed(1)+" km"; }
+
+function showWalk(){
+  const m = +walk.value;
+  $("wOut").textContent = m+" min";
+  $("wHint").textContent = "About "+(radiusFor(m)/1000).toFixed(1)+" km each way, at a relaxed pace";
+  $("eyebrow").textContent = "Up to "+m+"-minute walking guide";
+  walk.style.setProperty("--p", ((m-5)/25*100)+"%");
+}
+
+const FUN_LEISURE = {escape_game:"Escape room",amusement_arcade:"Arcade",adult_gaming_centre:"Arcade",bowling_alley:"Bowling",miniature_golf:"Mini golf",water_park:"Water park",ice_rink:"Ice skating",trampoline_park:"Trampoline park",sauna:"Spa & sauna"};
+const FUN_SPORT = {climbing:"Climbing",karting:"Go-karts",laser_tag:"Laser tag",paintball:"Paintball"};
+const WORSHIP_HIST = ["church","cathedral","chapel","monastery","basilica"];
+
+// Ordinary churches are skipped. Only ones that are real sights stay (Duomo, St Vitus, Týn…),
+// and they show up as landmarks.
+function notableChurch(t){
+  return !!(t.tourism || t.heritage || /^en:/.test(t.wikipedia||"") ||
+    ["cathedral","basilica"].includes(t.building) || ["cathedral","basilica"].includes(t.historic) ||
+    /cathedral|basilica|duomo|katedr|kathedr|cathédrale|catedral|\bdom\b/i.test(t.name||""));
+}
+
+function classify(t){
+  const a=t.amenity, tr=t.tourism, h=t.historic, l=t.leisure, s=t.shop;
+  if (a==="place_of_worship" || WORSHIP_HIST.includes(h)){
+    if (!notableChurch(t)) return null;
+    const n=(t.name||"")+" "+(t.building||"")+" "+(h||"");
+    return {c:"sight", k:/basilic/i.test(n)?"Basilica":/cathedral|duomo|katedr|kathedr|cathédrale|catedral/i.test(n)?"Cathedral":/monaster|abbey|klášter/i.test(n)?"Monastery":"Famous church"};
+  }
+  if (FUN_LEISURE[l]) return {c:"fun", k:FUN_LEISURE[l]};
+  if (FUN_SPORT[t.sport]) return {c:"fun", k:FUN_SPORT[t.sport]};
+  if (["theme_park","zoo","aquarium"].includes(tr)) return {c:"fun", k:{theme_park:"Theme park",zoo:"Zoo",aquarium:"Aquarium"}[tr]};
+  if (["karaoke_box","casino","boat_rental","public_bath","music_venue"].includes(a)) return {c:"fun", k:{karaoke_box:"Karaoke",casino:"Casino",boat_rental:"Boat rental",public_bath:"Thermal baths",music_venue:"Live music"}[a]};
+  if (["museum","gallery"].includes(tr)) return {c:"cult", k:{museum:"Museum",gallery:"Gallery"}[tr]};
+  if (["theatre","cinema","arts_centre","planetarium","concert_hall"].includes(a)) return {c:"cult", k:{theatre:"Theatre & shows",cinema:"Cinema",arts_centre:"Arts centre",planetarium:"Planetarium",concert_hall:"Concert hall"}[a]};
+  if (["bar","pub","biergarten","nightclub"].includes(a)) return {c:"drink", k:{bar:"Bar",pub:"Pub",biergarten:"Beer garden",nightclub:"Nightclub"}[a]};
+  if (s==="wine") return {c:"drink", k:"Wine shop"};
+  if (["restaurant","cafe","fast_food","ice_cream","food_court"].includes(a)){
+    if (t.brand && a!=="restaurant") return null;          // skip Starbucks, McDonald's & co.
+    return {c:"food", k:{restaurant:"Restaurant",cafe:"Café",fast_food:"Quick bite",ice_cream:"Gelato & ice cream",food_court:"Food hall"}[a]};
+  }
+  if (["bakery","pastry","chocolate","confectionery","deli","cheese","ice_cream"].includes(s)){
+    if (t.brand) return null;
+    return {c:"food", k:{bakery:"Bakery",pastry:"Pastry shop",chocolate:"Chocolate",confectionery:"Sweets",deli:"Deli",cheese:"Cheese shop",ice_cream:"Gelato & ice cream"}[s]};
+  }
+  if (l || t.natural) return {c:"park", k:{park:"Park",garden:"Garden",nature_reserve:"Nature reserve"}[l] || {beach:"Beach",peak:"Peak"}[t.natural] || "Outdoors"};
+  if (s==="mall") return {c:"shop", k:"Shopping centre"};
+  if (t.landuse==="retail") return {c:"shop", k:"Shopping district"};
+  if (a==="marketplace") return {c:"shop", k:"Market"};
+  if (s) return {c:"shop", k:{books:"Bookshop",antiques:"Antiques"}[s]||"Shop"};
+  if (t.place==="square") return {c:"sight", k:"Square"};
+  if (a==="fountain") return {c:"sight", k:"Fountain"};
+  if (tr==="viewpoint") return {c:"sight", k:"Viewpoint"};
+  if (tr==="artwork") return {c:"sight", k:"Artwork"};
+  if (h) return {c:"sight", k:{castle:"Castle",monument:"Monument",memorial:"Memorial",ruins:"Ruins",building:"Historic building",palace:"Palace",archaeological_site:"Archaeological site",city_gate:"City gate",tower:"Tower",fort:"Fort",manor:"Manor",bridge:"Bridge"}[h] || "Historic site"};
+  if (t.man_made) return {c:"sight", k:{tower:"Tower",lighthouse:"Lighthouse",bridge:"Bridge"}[t.man_made]||"Landmark"};
+  return {c:"sight", k:"Attraction"};
+}
+
+// "Top picks" ranking: famous landmarks and fun things rise, ordinary spots sink, closer is better.
+const WEIGHT = {sight:3,fun:3,cult:2.5,food:2,drink:2,park:1.5,shop:1};
+const BIG = {"Shopping centre":2.5,"Shopping district":2.5,"Market":1.5};
+function score(p){ return WEIGHT[p.cat] + (BIG[p.kind]||0) + (p.famous?4:0) + (p.tourist?1.5:0) - p.min/4; }
+
+// A place's middle, plus its outline box when it's an area (mall, park, square…).
+function geo(e){
+  const b = e.bounds || e.b;
+  if (b) return {lat:(b.minlat+b.maxlat)/2, lon:(b.minlon+b.maxlon)/2, b};
+  const c = e.center || e; return {lat:c.lat, lon:c.lon};
+}
+// Distance to the nearest edge of an area (you've "arrived" at a mall at its door, not its middle).
+// Very large outlines (rivers, whole districts) fall back to the middle.
+function edgeDist(here,p){
+  const b = p.b; if (!b) return dist(here,p);
+  const diag = dist({lat:b.minlat,lon:b.minlon},{lat:b.maxlat,lon:b.maxlon});
+  if (diag > 2500) return dist(here,p);
+  const cl = (v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+  return dist(here,{lat:cl(here.lat,b.minlat,b.maxlat), lon:cl(here.lon,b.minlon,b.maxlon)});
+}
+
+function dist(a,b){
+  const R=6371000, r=x=>x*Math.PI/180;
+  const dLat=r(b.lat-a.lat), dLon=r(b.lon-a.lon);
+  const x=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+
+// The area search runs once; each category then filters that small set (much faster on the server).
+function query(lat,lon,r){
+  return `[out:json][timeout:20];
+nwr(around:${r},${lat},${lon})["name"]->.a;
+(
+nwr.a["tourism"~"^(attraction|museum|viewpoint|artwork|gallery|zoo|aquarium|theme_park)$"];
+nwr.a["historic"]["historic"!~"^(church|chapel|wayside_shrine|wayside_cross|boundary_stone|milestone|tomb|grave)$"];
+nwr.a["amenity"~"^(restaurant|cafe|fast_food|ice_cream|food_court|bar|pub|biergarten|nightclub|casino|karaoke_box|boat_rental|public_bath|music_venue|theatre|cinema|arts_centre|planetarium|concert_hall|fountain|marketplace)$"];
+nwr.a["amenity"="place_of_worship"]["tourism"];
+nwr.a["amenity"="place_of_worship"]["heritage"];
+nwr.a["amenity"="place_of_worship"]["wikipedia"~"^en:"];
+nwr.a["building"~"^(cathedral|basilica)$"];
+nwr.a["leisure"~"^(park|garden|nature_reserve|water_park|escape_game|amusement_arcade|adult_gaming_centre|bowling_alley|miniature_golf|ice_rink|trampoline_park|sauna)$"];
+nwr.a["sport"~"^(climbing|karting|laser_tag|paintball)$"];
+nwr.a["shop"="mall"];
+wr.a["landuse"="retail"];
+nwr.a["shop"~"^(bakery|pastry|chocolate|confectionery|deli|cheese|ice_cream|wine|books|antiques)$"];
+nwr.a["man_made"~"^(tower|lighthouse|bridge)$"];
+nwr.a["place"="square"];
+nwr.a["natural"~"^(beach|peak)$"];
+);out tags bb qt 3000;`;
+}
+
+// Ask the main server first; if it hasn't answered in 4 s, ask a backup too. First good answer wins.
+function fetchPlaces(lat,lon,r){
+  const body = "data="+encodeURIComponent(query(lat,lon,r));
+  const ctls = ENDPOINTS.map(()=>new AbortController());
+  const timers = [];
+  let done = false, failed = 0;
+  return new Promise((ok,fail)=>{
+    const stopAll = ()=>{ done=true; timers.forEach(clearTimeout); ctls.forEach(c=>c.abort()); };
+    timers.push(setTimeout(()=>{ if(!done){ stopAll(); fail(new Error("timeout")); } }, 30000));
+    ENDPOINTS.forEach((url,i)=>{
+      timers.push(setTimeout(()=>{
+        if (done) return;
+        fetch(url,{method:"POST",body,headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctls[i].signal})
+          .then(res=>{ if(!res.ok) throw new Error("HTTP "+res.status); return res.json(); })
+          .then(j=>{ if(done) return; stopAll(); ok(j.elements||[]); })
+          .catch(e=>{ if(!done && ++failed===ENDPOINTS.length){ stopAll(); fail(e); } });
+      }, i*4000));
+    });
+  });
+}
+
+const SKIP_HISTORIC = new Set(["boundary_stone","milestone","wayside_cross","wayside_shrine","memorial_plaque","tomb","grave","yes"]);
+function toPlaces(els, here){
+  const seen = new Set(), out = [];
+  for (const e of els){
+    const t = e.tags || {}; const p = geo(e);
+    if (p.lat==null || !t.name) continue;
+    if (t.historic && SKIP_HISTORIC.has(t.historic) && !t.tourism && !t.amenity) continue;
+    if (t.historic==="memorial" && ["stolperstein","plaque","stele"].includes(t.memorial) ) continue;
+    const name = t["name:en"] || t.name;
+    const key = name.toLowerCase()+"|"+p.lat.toFixed(3)+"|"+p.lon.toFixed(3);
+    if (seen.has(key)) continue; seen.add(key);
+    const k = classify(t); if (!k) continue;
+    const d = edgeDist(here,p);
+    out.push({ id:e.type+e.id, name, local: t["name:en"] && t["name:en"]!==t.name ? t.name : "", cat:k.c, kind:k.k, lat:p.lat, lon:p.lon, d, min:minutesFor(d),
+      famous: !!(t.wikipedia || t.wikidata), tourist: !!(t.tourism || t.heritage), wiki:t.wikipedia||"", cuisine:t.cuisine||"", hours:t.opening_hours||"", web:t.website||t["contact:website"]||"" });
+  }
+  return out;
+}
+
+function getLocation(){
+  if (!navigator.geolocation) return Promise.reject(new Error("nogeo"));
+  const ask = opts => new Promise((ok,fail)=>navigator.geolocation.getCurrentPosition(
+    p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}), fail, opts));
+  return ask({enableHighAccuracy:false,timeout:6000,maximumAge:120000})
+    .catch(e=> e && e.code===1 ? Promise.reject(e) : ask({enableHighAccuracy:true,timeout:15000,maximumAge:300000}));
+}
+
+// Free address lookups (OpenStreetMap Nominatim) — used for the search box and the neighbourhood name.
+async function geocode(q){
+  const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=en&q="+encodeURIComponent(q));
+  if (!r.ok) throw new Error("geo");
+  const j = await r.json(); if (!j.length) return null;
+  return {lat:+j[0].lat, lon:+j[0].lon, name:(j[0].name || j[0].display_name.split(",")[0])};
+}
+async function placeName(lat,lon){
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=en&lat=${lat}&lon=${lon}`);
+    const a = (await r.json()).address || {};
+    const area = a.neighbourhood || a.quarter || a.suburb || a.city_district || a.road || "";
+    const city = a.city || a.town || a.village || "";
+    return [area,city].filter(Boolean).filter((v,i,arr)=>arr.indexOf(v)===i).join(", ");
+  }catch(e){ return ""; }
+}
+
+let tick = null;
+function setBusy(on,txt){
+  state.loading = on;
+  $("go").disabled = on; $("topGo").disabled = on;
+  $("reBtn").classList.toggle("spin",on);
+  clearInterval(tick);
+  $("goT").textContent = on ? txt : (state.here ? "Refresh my location & must-dos" : "Find must-dos near me");
+  const s = $("status");
+  if (on){ const t0=Date.now(); const upd=()=>{const sec=Math.round((Date.now()-t0)/1000); s.textContent = sec<3 ? "One moment…" : sec+" s · the free map service can be slow at busy times";}; upd(); tick=setInterval(upd,1000); }
+  else s.textContent = "";
+}
+
+function showLoc(){
+  const h = state.here;
+  if (!h){ return; }
+  $("locLbl").textContent = state.src==="gps" ? "Live GPS position" : "Searching from";
+  $("locName").textContent = state.label || (state.src==="gps" ? "Your current location" : "Chosen spot");
+  const ns = h.lat>=0?"N":"S", ew = h.lon>=0?"E":"W";
+  $("locSub").textContent = Math.abs(h.lat).toFixed(4)+"° "+ns+", "+Math.abs(h.lon).toFixed(4)+"° "+ew+" · "+(state.src==="gps" ? (h.acc ? "±"+Math.round(h.acc)+" m" : "Live GPS") : "Not your GPS");
+}
+
+// Remember the last search so the list shows instantly when you reopen the app,
+// and a refresh from the same spot doesn't re-download everything.
+const KEEP = ["name","name:en","amenity","tourism","historic","leisure","shop","man_made","natural","memorial","religion","building","heritage","place","landuse","sport","brand","wikipedia","wikidata","cuisine","opening_hours","website","contact:website"];
+function saveLast(here,min,els,src,label){
+  const slim = els.map(e=>{ const t={}; for (const k of KEEP) if (e.tags && e.tags[k]!=null) t[k]=e.tags[k]; const p=geo(e); const o={type:e.type,id:e.id,lat:p.lat,lon:p.lon,tags:t}; if (p.b) o.b=p.b; return o; });
+  store.set("last5",{lat:here.lat,lon:here.lon,min,at:Date.now(),els:slim,src,label});
+}
+function loadLast(){
+  const L = store.get("last5",null);
+  if (!L || !L.els || Date.now()-L.at > 6*3600*1000) return;
+  state.here = {lat:L.lat,lon:L.lon}; state.src = L.src||"gps"; state.label = L.label||"";
+  state.fetchedMin = L.min; state.places = toPlaces(L.els, state.here); state.savedAt = L.at;
+}
+
+// origin: undefined = use GPS; otherwise {lat,lon,label,src}
+async function run(origin){
+  if (state.loading) return;
+  try{
+    let here, src, label = "";
+    if (origin){ here = {lat:origin.lat,lon:origin.lon}; src = origin.src; label = origin.label; }
+    else { setBusy(true,"Finding you…"); here = await getLocation(); src = "gps"; }
+    const min = +walk.value, L = store.get("last5",null);
+    let els;
+    const reuse = L && L.els && min<=L.min && Date.now()-L.at < 20*60*1000 && dist(here,L) < 60;
+    if (reuse){ els = L.els; if (src==="gps" && L.label) label = L.label; }
+    else { setBusy(true,"Looking around…"); els = await fetchPlaces(here.lat, here.lon, radiusFor(min)); }
+    state.here = here; state.src = src; state.label = label; state.savedAt = 0;
+    state.fetchedMin = reuse ? Math.max(min,L.min) : min;
+    state.places = toPlaces(els, here); state.open = null; state.tab = "near";
+    setBusy(false); showLoc(); render();
+    if (src==="gps" && !label){ placeName(here.lat,here.lon).then(n=>{ if(n && state.here===here){ state.label=n; showLoc(); try{ const X=store.get("last5",null); if(X){X.label=n;store.set("last5",X);} }catch(e){} } }); }
+    if (!reuse){ try{ saveLast(here,min,els,src,label); }catch(e){} }
+  }catch(e){
+    setBusy(false);
+    let t = ["Couldn't load places","Check your internet connection and try again. The free map service can be busy, so a second try often works."];
+    if (e && e.code===1) t = ["Location is blocked","Allow location for this app: long-press its icon › App info › Permissions › Location. Or use the search box instead."];
+    else if (e && (e.code===2 || e.code===3)) t = ["Couldn't get a GPS fix","Turn on Location in quick settings, move near a window, and try again. Or type where you are in the search box."];
+    else if (e && e.message==="nogeo") t = ["This browser can't share location","Open the app in Chrome or Samsung Internet, or use the search box."];
+    showMsg(t[0],t[1],true);
+  }
+}
+
+function showMsg(title,body,err){
+  $("out").innerHTML = `<div class="msg${err?" err":""}"><b>${esc(title)}</b>${esc(body)}</div>`;
+}
+
+const isSaved = id => state.saved.some(s=>s.id===id);
+function toggleSave(p){
+  if (isSaved(p.id)) state.saved = state.saved.filter(s=>s.id!==p.id);
+  else state.saved.unshift({id:p.id,name:p.name,local:p.local,cat:p.cat,kind:p.kind,lat:p.lat,lon:p.lon,famous:p.famous,wiki:p.wiki,cuisine:p.cuisine,hours:p.hours,web:p.web});
+  store.set("saved",state.saved);
+}
+
+function currentList(){
+  const lim = +walk.value;
+  if (state.tab==="saved"){
+    return state.saved.map(s=>{ const d = state.here ? dist(state.here,s) : 0; return {...s, d, min: state.here ? minutesFor(d) : 0}; })
+      .filter(p=>state.cat==="all"||p.cat===state.cat);
+  }
+  const inRange = state.places.filter(p=>p.min<=lim);
+  let list = state.cat==="all" ? inRange : inRange.filter(p=>p.cat===state.cat);
+  return list.slice().sort(state.sort==="top" ? (a,b)=>score(b)-score(a) : (a,b)=>a.d-b.d);
+}
+
+function renderBar(){
+  const lim = +walk.value;
+  const pool = state.tab==="saved" ? state.saved : state.places.filter(p=>p.min<=lim);
+  const counts = {}; for (const p of pool) counts[p.cat]=(counts[p.cat]||0)+1;
+  $("tNear").textContent = "Nearby ("+state.places.filter(p=>p.min<=lim).length+")";
+  $("tSaved").textContent = "Saved ("+state.saved.length+")";
+  $("tNear").setAttribute("aria-pressed", state.tab==="near"); $("tSaved").setAttribute("aria-pressed", state.tab==="saved");
+  $("tabs").innerHTML = CATS.map(c=>`<button data-cat="${c.id}" aria-pressed="${state.cat===c.id}">${c.id==="all"?"":`<i style="background:${c.color}"></i>`}${esc(c.label)} <em>${c.id==="all"?pool.length:(counts[c.id]||0)}</em></button>`).join("");
+  document.querySelectorAll(".sort button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.sort===state.sort));
+  $("mapT").textContent = state.map ? "List" : "Map";
+}
+
+function card(p){
+  const open = state.open===p.id, dest = p.lat+","+p.lon, saved = isSaved(p.id);
+  const wikiUrl = p.wiki && p.wiki.includes(":") ? "https://"+p.wiki.split(":")[0]+".wikipedia.org/wiki/"+encodeURIComponent(p.wiki.slice(p.wiki.indexOf(":")+1).replace(/ /g,"_")) : "";
+  const web = /^https?:\/\//i.test(p.web||"") ? p.web : (p.web ? "https://"+p.web : "");
+  const meta = (p.famous?'<span class="star">★ Must-see</span> · ':"")+esc(p.kind)+(p.cuisine?" · "+esc(p.cuisine.replace(/_/g," ").replace(/;/g,", ")):"");
+  return `<li class="pc"><div class="hd">
+    <button class="open" data-id="${esc(p.id)}" aria-expanded="${open}">
+      <span class="ic" style="background:${CAT[p.cat].color}1f">${icon(p.cat)}</span>
+      <span class="nm"><b>${esc(p.name)}</b><small>${meta}</small></span>
+      ${state.here?`<span class="min"><b>${p.min} min</b><small>${fmtDist(p.d)}</small></span>`:""}
+    </button>
+    <button class="heart" data-save="${esc(p.id)}" aria-pressed="${saved}" aria-label="${saved?"Remove from saved":"Save"} ${esc(p.name)}">${HEART}</button></div>
+    ${open?`<div class="det">
+      ${p.local?`<p>Local name: ${esc(p.local)}</p>`:""}
+      ${p.hours?`<p>Hours: ${esc(p.hours)}</p>`:""}
+      <div class="acts">
+        <a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=walking" target="_blank" rel="noopener">Walk there</a>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=transit" target="_blank" rel="noopener">By transit</a>
+        ${wikiUrl?`<a href="${esc(wikiUrl)}" target="_blank" rel="noopener">Wikipedia</a>`:""}
+        ${web?`<a href="${esc(web)}" target="_blank" rel="noopener">Website</a>`:""}
+        <a href="https://www.google.com/search?q=${encodeURIComponent(p.name+" "+p.kind)}" target="_blank" rel="noopener">Reviews</a>
+      </div></div>`:""}</li>`;
+}
+
+function render(){
+  renderBar();
+  const lim = +walk.value;
+  const list = currentList();
+  $("count").textContent = state.tab==="saved" ? list.length+" saved" : (state.here ? list.length+" within "+lim+" min" : "");
+  if (state.map) drawMap(list);
+  if (state.tab==="saved" && !state.saved.length){ showMsg("Nothing saved yet","Tap the heart on any place to keep it here — handy for building a day plan."); return; }
+  if (state.tab==="near" && !state.here){ showMsg("Ready when you are","Tap the blue button and allow location, search any address, or try one of the Prague and Milan spots above. You'll get landmarks, fun activities, restaurants, gelato, bars, museums, shows and parks."); return; }
+  const ago = state.savedAt && state.tab==="near" ? Math.max(1,Math.round((Date.now()-state.savedAt)/60000)) : 0;
+  const saved = ago ? `<div class="msg"><b>Your last search, ${ago<60?ago+" min":Math.round(ago/60)+" h"} ago</b>Tap the blue button for where you are now.</div>` : "";
+  const more = state.tab==="near" && lim > state.fetchedMin ? `<button class="btn ghost more" id="again">Search out to ${lim} min</button>` : "";
+  if (state.map){ $("out").innerHTML = saved + more; return; }
+  if (!list.length){ $("out").innerHTML = saved + more + `<div class="msg"><b>Nothing here yet</b>Try a longer walk, or pick "All".</div>`; return; }
+  const shown = list.slice(0,300);
+  $("out").innerHTML = saved + more + `<ul class="list">${shown.map(card).join("")}</ul>` + (list.length>shown.length?`<div class="msg">Showing the top 300. Pick a category to narrow it down.</div>`:"");
+}
+
+// Map view: Leaflet + OpenStreetMap tiles, loaded only when first opened.
+let L_map = null, L_layer = null, leafletP = null;
+function loadLeaflet(){
+  if (window.L) return Promise.resolve();
+  if (leafletP) return leafletP;
+  leafletP = new Promise((ok,fail)=>{
+    const css = document.createElement("link"); css.rel="stylesheet"; css.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+    const js = document.createElement("script"); js.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; js.onload=ok; js.onerror=()=>{leafletP=null;fail(new Error("map"));}; document.head.appendChild(js);
+  });
+  return leafletP;
+}
+async function drawMap(list){
+  const el = $("map");
+  try{ await loadLeaflet(); }catch(e){ el.innerHTML = '<div class="msg err"><b>Map couldn\'t load</b>Check your connection and try again.</div>'; return; }
+  if (!L_map){
+    L_map = L.map(el,{zoomControl:true,attributionControl:true});
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(L_map);
+    L_layer = L.layerGroup().addTo(L_map);
+  }
+  L_layer.clearLayers();
+  const pts = [];
+  if (state.here){
+    L.circle([state.here.lat,state.here.lon],{radius:radiusFor(+walk.value),color:"#1d4ed8",weight:1,fillOpacity:.06}).addTo(L_layer);
+    L.circleMarker([state.here.lat,state.here.lon],{radius:9,color:"#fff",weight:3,fillColor:"#1d4ed8",fillOpacity:1}).addTo(L_layer).bindPopup("<b>You're here</b>");
+    pts.push([state.here.lat,state.here.lon]);
+  }
+  for (const p of list.slice(0,300)){
+    const dest = p.lat+","+p.lon;
+    L.circleMarker([p.lat,p.lon],{radius:p.famous?8:6,color:"#fff",weight:2,fillColor:CAT[p.cat].color,fillOpacity:.95}).addTo(L_layer)
+      .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.kind)}${state.here?" · "+p.min+" min":""}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=walking" target="_blank" rel="noopener">Walk there →</a>`);
+    pts.push([p.lat,p.lon]);
+  }
+  setTimeout(()=>{ L_map.invalidateSize(); if (pts.length>1) L_map.fitBounds(pts,{padding:[24,24],maxZoom:17}); else if (pts.length) L_map.setView(pts[0],16); else L_map.setView([48.5,11],4); },0);
+}
+
+function renderQuick(){
+  $("quick").innerHTML = SPOTS.map(([city,list])=>`<div class="qrow"><span>${city}</span>${list.map(([n,la,lo])=>`<button data-spot="${la},${lo}" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>`).join("");
+}
+
+$("go").addEventListener("click", ()=>run());
+$("topGo").addEventListener("click", ()=>{ window.scrollTo({top:0,behavior:"smooth"}); run(); });
+$("reBtn").addEventListener("click", ()=>run());
+$("sForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const q = $("sIn").value.trim(); if (!q || state.loading) return;
+  $("sIn").blur();
+  try{
+    setBusy(true,"Finding that place…");
+    const g = await geocode(q);
+    setBusy(false);
+    if (!g){ showMsg("Couldn't find that place","Try adding the city, like “Hotel Josef, Prague” or “Via Torino, Milan”.",true); return; }
+    run({lat:g.lat,lon:g.lon,label:g.name,src:"search"});
+  }catch(err){ setBusy(false); showMsg("Search isn't working right now","Check your internet connection and try again.",true); }
+});
+walk.addEventListener("input", ()=>{ showWalk(); store.set("walk",+walk.value); render(); });
+$("tNear").addEventListener("click", ()=>{ state.tab="near"; render(); });
+$("tSaved").addEventListener("click", ()=>{ state.tab="saved"; render(); });
+$("mapBtn").addEventListener("click", ()=>{ state.map=!state.map; $("map").hidden=!state.map; render(); });
+document.addEventListener("click", e=>{
+  const spot = e.target.closest("[data-spot]");
+  if (spot){ const [la,lo]=spot.dataset.spot.split(",").map(Number); $("sIn").value=""; run({lat:la,lon:lo,label:spot.dataset.name,src:"spot"}); return; }
+  const c = e.target.closest("[data-cat]");
+  if (c){ state.cat=c.dataset.cat; store.set("cat",state.cat); render(); return; }
+  const s = e.target.closest("[data-sort]");
+  if (s){ state.sort=s.dataset.sort; store.set("sort2",state.sort); render(); return; }
+  if (e.target.closest("#again")){ state.src==="gps" ? run() : run({lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); return; }
+  const h = e.target.closest("[data-save]");
+  if (h){ const id=h.dataset.save; const p = state.places.find(x=>x.id===id) || state.saved.find(x=>x.id===id); if (p){ toggleSave(p); render(); } return; }
+  const o = e.target.closest(".open");
+  if (o){ state.open = state.open===o.dataset.id ? null : o.dataset.id; render(); }
+});
+
+loadLast(); showWalk(); renderQuick(); showLoc(); setBusy(false); render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
