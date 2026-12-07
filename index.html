@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" id="tc">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <title>Nearby Walk</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -13,21 +13,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a confident pocket travel guide — calm, editorial, quick to use
-   IDEA: a city guidebook page that knows where you're standing
-   PICTURE: the location card + big blue action, then rich place cards
-   COLOUR: white page, warm stone cards, one strong blue; category colours only on small icons
+/* VOICE: a cheerful pocket travel buddy — playful, but still one-thumb quick
+   IDEA: a postcard sky over the city you're standing in
+   PICTURE: a sunset/night sky banner with a spired skyline; place cards slide in under it
+   COLOUR: bright blue→violet, coral accent; category colours on icons; night = deep indigo
    TYPE: Fraunces serif for headings and place names, Figtree for everything else */
-:root{--bg:#fff;--card:#f5f4f1;--card2:#ecebe6;--line:#e4e2dc;--ink:#16171a;--mute:#6d6b66;--blue:#1d4ed8;--blue2:#e7edfd;--gold:#a86b00;--red:#d6336c;--sh:0 1px 2px rgba(20,20,20,.05),0 8px 24px -12px rgba(20,20,20,.12)}
-@media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1b1c20;--card2:#25262b;--line:#2c2d33;--ink:#f2f1ee;--mute:#a3a19b;--blue:#5b82ff;--blue2:#1d2645;--gold:#f0c04a;--red:#ff6b9a;--sh:none}}
+:root{color-scheme:light;--bg:#fff;--card:#f4f6fb;--card2:#e7ebf5;--line:#e3e7f0;--ink:#151829;--mute:#646a7d;--blue:#2f5bff;--violet:#7a5cff;--coral:#ff6b4a;--blue2:#e9eeff;--gold:#a86b00;--red:#e0336c;--sky:linear-gradient(165deg,#4f8bff 0%,#8a6cff 52%,#ff8f6b 100%);--sh:0 1px 2px rgba(20,24,60,.05),0 10px 26px -14px rgba(20,24,60,.25)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1222;--card:#181c33;--card2:#232845;--line:#272c4a;--ink:#f3f4ff;--mute:#a4a9c7;--blue:#7b9cff;--violet:#a48bff;--coral:#ff8a6b;--blue2:#222a55;--gold:#ffc94d;--red:#ff6b9a;--sky:linear-gradient(165deg,#0d1433 0%,#2f2366 55%,#8a3a6a 100%);--sh:0 10px 26px -16px rgba(0,0,0,.8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1222;--card:#181c33;--card2:#232845;--line:#272c4a;--ink:#f3f4ff;--mute:#a4a9c7;--blue:#7b9cff;--violet:#a48bff;--coral:#ff8a6b;--blue2:#222a55;--gold:#ffc94d;--red:#ff6b9a;--sky:linear-gradient(165deg,#0d1433 0%,#2f2366 55%,#8a3a6a 100%);--sh:0 10px 26px -16px rgba(0,0,0,.8)}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+body{transition:background .3s,color .3s;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
 .serif{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.01em}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;min-height:48px;padding:0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;background:linear-gradient(135deg,#3d63ff,#7a5cff);color:#fff;font-weight:600;min-height:48px;padding:0 18px}
 .btn svg{flex:none}
 .ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -39,33 +40,59 @@ button{cursor:pointer}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 20px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .brand{font-size:24px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{font:600 12px/1 Figtree,system-ui,sans-serif;letter-spacing:0;color:var(--blue);background:var(--blue2);border-radius:999px;padding:5px 8px;align-self:center}
-.brand i{width:10px;height:10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--blue);display:inline-block}
-.top .btn{min-height:42px;padding:0 14px;font-size:15px;border-radius:12px}
+.brand i{width:12px;height:12px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,var(--coral),var(--violet));display:inline-block}
+.tools{display:flex;gap:8px}
+.ib{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0}
+.ib.pri{border:0;background:linear-gradient(135deg,#3d63ff,#7a5cff);color:#fff}
 .wrap{max-width:680px;margin:0 auto;padding:0 20px}
-.hero{padding:26px 0 18px}
-.eyebrow{color:var(--mute);font-size:15px;margin:0 0 6px}
-h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance}
+.hero{position:relative;overflow:hidden;margin:0 -20px;padding:30px 20px 124px;background:var(--sky);color:#fff;border-radius:0 0 30px 30px}
+@media(min-width:720px){.hero{margin:16px 0 0;border-radius:30px}}
+.hero>*{position:relative}
+.eyebrow{font-size:15px;margin:0 0 6px;opacity:.92;font-weight:500}
+h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;max-width:14ch;text-shadow:0 2px 18px rgba(20,10,60,.25)}
+.orb{position:absolute;top:66px;right:22px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7d6,#ffd36b 60%,#ffb84d);box-shadow:0 0 40px 12px rgba(255,210,110,.45);animation:float 6s ease-in-out infinite}
+:root[data-theme=dark] .orb{background:radial-gradient(circle at 35% 35%,#fffdf3,#e8e6ff 70%);box-shadow:0 0 36px 8px rgba(200,200,255,.35)}
+:root[data-theme=dark] .orb::after{content:"";position:absolute;inset:-6px -14px 10px 18px;border-radius:50%;background:#2a2160;opacity:.0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .orb{background:radial-gradient(circle at 35% 35%,#fffdf3,#e8e6ff 70%);box-shadow:0 0 36px 8px rgba(200,200,255,.35)}}
+.stars{position:absolute;inset:0;opacity:0;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 40% 15%,#fff,transparent),radial-gradient(1.5px 1.5px at 62% 40%,#fff,transparent),radial-gradient(1px 1px at 80% 55%,#fff,transparent),radial-gradient(1px 1px at 12% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 52% 8%,#fff,transparent),radial-gradient(1px 1px at 90% 20%,#fff,transparent)}
+:root[data-theme=dark] .stars{opacity:.8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .stars{opacity:.8}}
+.skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:120px;display:block}
+@keyframes float{50%{transform:translateY(-8px)}}
 </style>
 <header class="top">
-  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v10</span></h2>
-  <button class="btn" id="topGo" aria-label="Use my location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>My location</button>
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v11</span></h2>
+  <div class="tools">
+    <button class="ib" id="themeBtn" aria-label="Theme: automatic"></button>
+    <button class="ib pri" id="topGo" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <p class="eyebrow" id="eyebrow">Up to 15-minute walking guide</p>
+    <div class="stars" aria-hidden="true"></div>
+    <div class="orb" aria-hidden="true"></div>
+    <svg class="skyline" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#fff" opacity=".16" d="M0 96V64h18V52h14v12h10V44h8l4-12 4 12h8v20h18V56h22v8h12V40h6V26h4v14h6v24h16V50h20v14h14V34l8-16 8 16v30h12V54h18v10h20V46h10V32h4v14h10v18h16V58h22v6h14V48h12v16h22V52h14v12h16v32z"/>
+      <path fill="#fff" opacity=".26" d="M0 96V76h28V66h16v10h14V54l6-20 6 20v22h18V64a14 14 0 0 1 28 0v12h16V60h6l3-16 3 16h6v16h20V70h26v6h16V52l5-24 5 24v24h14V68h18v8h24V62h10l4-14 4 14h10v14h18V72h22v4h18V60l6-18 6 18v16h16v20z"/>
+      <path style="fill:var(--bg)" d="M0 96V88c40-6 80-6 120-2s90 6 140 0 100-6 140 0v10z"/>
+    </svg>
+    <p class="eyebrow" id="eyebrow">Hello, explorer · up to 15-minute walks</p>
     <h1 class="serif">Must-do places within a short walk</h1>
   </section>
 
 <style>
-.loc{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 16px 16px 18px}
+.loc{position:relative;z-index:2;margin-top:-58px;display:flex;align-items:center;gap:14px;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:16px 16px 16px 18px;box-shadow:var(--sh)}
 .loc .tx{flex:1}
 .loc small{display:block;color:var(--mute);font-size:14px}
 .loc b{display:block;font-size:22px;line-height:1.2;margin:2px 0}
 .loc .re{flex:none;width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
 .loc .re.spin svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.go{width:100%;margin-top:12px;min-height:60px;font-size:18px;border-radius:16px;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--blue) 80%,transparent)}
+.go{width:100%;margin-top:12px;min-height:62px;font-size:18px;border-radius:18px;box-shadow:0 14px 28px -14px color-mix(in srgb,var(--violet) 90%,transparent);transition:transform .15s}
+.go:active{transform:scale(.98)}
+.go.busy svg{animation:bob .7s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-12deg)}}
 .go[disabled]{opacity:.8}
 .status{min-height:22px;color:var(--mute);font-size:14px;text-align:center;margin:8px 0 0}
 .search{display:flex;align-items:center;gap:10px;margin-top:10px;border:1px solid var(--line);border-radius:16px;padding:0 6px 0 16px;background:var(--bg)}
@@ -101,12 +128,12 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance}
 .walk label{font-weight:600}
 .walk output{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:24px;color:var(--blue);white-space:nowrap}
 .walk .hint{color:var(--mute);font-size:14px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:2px 0 0}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--blue) var(--p,40%),var(--card2) var(--p,40%))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--blue);margin-top:-11px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:48px;background:none;margin:2px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--violet) var(--p,40%),var(--card2) var(--p,40%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f5bff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='13' cy='4' r='1.7'/%3E%3Cpath d='M8 21l3-6 2.5 2.2V22M10.8 15l1.4-6 3.3 3 2.8.8M12.2 9L8.6 11v3'/%3E%3C/svg%3E") center/22px no-repeat;border:3px solid var(--blue);margin-top:-15px;box-shadow:0 4px 12px rgba(47,91,255,.35)}
 input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--card2)}
 input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--blue)}
-input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--blue)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f5bff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='13' cy='4' r='1.7'/%3E%3Cpath d='M8 21l3-6 2.5 2.2V22M10.8 15l1.4-6 3.3 3 2.8.8M12.2 9L8.6 11v3'/%3E%3C/svg%3E") center/20px no-repeat;border:3px solid var(--blue)}
 .ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;padding:0 4px}
 </style>
   <section class="walk">
@@ -151,7 +178,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .tabs button{flex:none;border:0;background:none;border-radius:10px;padding:0 12px;min-height:40px;font-size:15px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:6px}
 .tabs button i{width:8px;height:8px;border-radius:50%}
 .tabs button em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums;opacity:.7}
-.tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:var(--sh);outline:2px solid color-mix(in srgb,var(--c,var(--blue)) 55%,transparent);outline-offset:-2px}
 .r2{display:grid;gap:6px;margin-top:8px;font-size:14px;color:var(--mute)}
 .r2>span{order:2;padding-left:4px}
 .sort{order:1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
@@ -172,12 +199,21 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 #map{position:relative;height:62vh;min-height:360px;border-radius:20px;margin-top:14px;border:1px solid var(--line);overflow:hidden;background:var(--card)}
 #map[hidden]{display:none}
 #map>.mv{position:absolute;inset:0}
+.dark .tiles{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .msg{margin-top:14px;padding:18px;border-radius:18px;background:var(--card);color:var(--mute)}
 .msg b{display:block;color:var(--ink);font-size:17px;margin-bottom:2px}
 .msg.err{background:color-mix(in srgb,var(--red) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}
 .msg.err b{color:var(--red)}
 .more{width:100%;margin-top:12px}
 ul.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+ul.list.anim>li{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.pc.wig{animation:wig .6s ease both!important;outline:3px solid var(--coral);outline-offset:-3px}
+@keyframes wig{20%{transform:rotate(-1.5deg) scale(1.02)}40%{transform:rotate(1.5deg) scale(1.02)}60%{transform:rotate(-1deg)}80%{transform:rotate(.5deg)}}
+.dice{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;min-height:54px;padding:0 20px 0 16px;background:linear-gradient(135deg,var(--coral),var(--violet));color:#fff;font-weight:700;box-shadow:0 12px 26px -10px rgba(122,92,255,.7)}
+.dice[hidden]{display:none}
+.dice:active svg{transform:rotate(90deg)}
+.dice svg{transition:transform .3s}
 .pc{background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);overflow:hidden}
 .pc .hd{display:flex;align-items:center;gap:12px;padding:14px 8px 14px 14px}
 .pc .open{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;text-align:left;padding:0;min-height:52px}
@@ -198,14 +234,15 @@ ul.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
 .acts a{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .acts a.pri{background:var(--blue);color:#fff}
 @media (max-width:420px){.det{padding-left:16px}.pc .hd{padding-left:12px}.ic{width:40px;height:40px}}
-.foot{font-size:12px;color:var(--mute);text-align:center;margin:28px 0 24px}
+.foot{font-size:12px;color:var(--mute);text-align:center;margin:28px 0 96px}
 .foot a{color:inherit}
 .leaflet-popup-content{font:14px/1.4 Figtree,system-ui,sans-serif}
 .leaflet-popup-content a{font-weight:600}
 </style>
   <div id="map" hidden></div>
+  <button class="dice" id="dice" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Surprise me</button>
   <div id="out"></div>
-  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v10 · updated Dec 6, 2026</p>
+  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v11 · updated Dec 6, 2026</p>
 </main>
 
 <script>
@@ -250,7 +287,7 @@ function showWalk(){
   const m = +walk.value;
   $("wOut").textContent = m+" min";
   $("wHint").textContent = "About "+(radiusFor(m)/1000).toFixed(1)+" km each way, at a relaxed pace";
-  $("eyebrow").textContent = "Up to "+m+"-minute walking guide";
+  greet();
   walk.style.setProperty("--p", ((m-5)/25*100)+"%");
 }
 
@@ -465,7 +502,7 @@ async function placeName(lat,lon){
 let tick = null;
 function setBusy(on,txt){
   state.loading = on;
-  $("go").disabled = on; $("topGo").disabled = on;
+  $("go").disabled = on; $("topGo").disabled = on; $("go").classList.toggle("busy",on);
   $("reBtn").classList.toggle("spin",on);
   clearInterval(tick);
   $("goT").textContent = on ? txt : (state.here ? "Refresh my location & must-dos" : "Find must-dos near me");
@@ -536,7 +573,7 @@ async function run(origin){
     } else state.osm = null;
     state.here = here; state.src = src; state.label = label; state.savedAt = 0;
     state.source = source; state.why = why; state.fetchedMin = fmin;
-    state.places = list; state.open = null; state.tab = "near";
+    state.places = list; state.open = null; state.tab = "near"; state.anim = true;
     state.glist = source==="google" ? list : null; state.gmin = source==="google" ? fmin : 0; state.gerr = "";
     setBusy(false); showLoc(); renderG(); render();
     if (why && state.sort==="reviews"){ state.sort="top"; render(); }
@@ -689,7 +726,7 @@ function renderBar(){
   $("tNear").textContent = "Nearby ("+state.places.filter(p=>p.min<=lim).length+")";
   $("tSaved").textContent = "Saved ("+state.saved.length+")";
   $("tNear").setAttribute("aria-pressed", state.tab==="near"); $("tSaved").setAttribute("aria-pressed", state.tab==="saved");
-  $("tabs").innerHTML = CATS.map(c=>`<button data-cat="${c.id}" aria-pressed="${state.cat===c.id}">${c.id==="all"?"":`<i style="background:${c.color}"></i>`}${esc(c.label)} <em>${c.id==="all"?pool.length:(counts[c.id]||0)}</em></button>`).join("");
+  $("tabs").innerHTML = CATS.map(c=>`<button data-cat="${c.id}" aria-pressed="${state.cat===c.id}" style="--c:${c.color}">${c.id==="all"?"":icon(c.id,16)}${esc(c.label)} <em>${c.id==="all"?pool.length:(counts[c.id]||0)}</em></button>`).join("");
   document.querySelectorAll(".sort button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.sort===state.sort));
   $("mapT").textContent = state.map ? "List" : "Map";
 }
@@ -702,7 +739,7 @@ function card(p){
   const meta = now+(p.reviews?`<span class="rate">★ ${p.rating.toFixed(1)}</span> · ${p.reviews.toLocaleString()} reviews · `:"")+(p.famous&&!p.reviews?'<span class="star">★ Must-see</span> · ':"")+esc(p.kind)+(p.cuisine?" · "+esc(p.cuisine.replace(/_/g," ").replace(/;/g,", ")):"");
   return `<li class="pc"><div class="hd">
     <button class="open" data-id="${esc(p.id)}" aria-expanded="${open}">
-      <span class="ic" style="background:${CAT[p.cat].color}1f">${icon(p.cat)}</span>
+      <span class="ic" style="background:linear-gradient(135deg,${CAT[p.cat].color}38,${CAT[p.cat].color}12)">${icon(p.cat)}</span>
       <span class="nm"><b>${esc(p.name)}</b><small>${meta}</small></span>
       ${state.here?`<span class="min"><b>${p.min} min</b><small>${fmtDist(p.d)}</small></span>`:""}
     </button>
@@ -721,6 +758,8 @@ function card(p){
 
 function render(){
   renderBar(); gSummary();
+  setTimeout(()=>{ state.anim = false; }, 0);
+  $("dice").hidden = !(state.here && !state.map && currentList().length > 1);
   const OSM = '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
   $("credit").innerHTML = state.source==="google" ? (gmOK() ? 'Places, ratings, map and address search from Google Maps.' : 'List and ratings from Google Maps. Map and address search © '+OSM+'.') : 'Places, map and addresses © '+OSM+'.';
   const lim = +walk.value;
@@ -753,7 +792,7 @@ function render(){
   if (state.map){ $("out").innerHTML = sb + saved + more + (state.source==="google"?(gmOK()?"":`<p class="foot" style="margin:10px 0 0">Showing the free map (Google's map isn't available on your key yet).</p>`):""); return; }
   if (!list.length){ $("out").innerHTML = sb + saved + more + `<div class="msg"><b>Nothing here yet</b>Try a longer walk, or pick "All".</div>`; return; }
   const shown = list.slice(0,300);
-  $("out").innerHTML = sb + saved + more + `<ul class="list">${shown.map(card).join("")}</ul>`+(state.source==="google"?`<p class="foot" style="margin:10px 0 0">Places and ratings from Google Maps</p>`:"") + (list.length>shown.length?`<div class="msg">Showing the top 300. Pick a category to narrow it down.</div>`:"");
+  $("out").innerHTML = sb + saved + more + `<ul class="list${state.anim?" anim":""}">${shown.map((p,i)=>card(p).replace('<li class="pc"','<li class="pc" style="animation-delay:'+Math.min(i,12)*35+'ms"')).join("")}</ul>`+(state.source==="google"?`<p class="foot" style="margin:10px 0 0">Places and ratings from Google Maps</p>`:"") + (list.length>shown.length?`<div class="msg">Showing the top 300. Pick a category to narrow it down.</div>`:"");
 }
 
 function mapList(){
@@ -792,7 +831,8 @@ async function drawGoogleMap(list){
   const {Marker} = await google.maps.importLibrary("marker");
   const {LatLngBounds,SymbolPath} = await google.maps.importLibrary("core");
   const el = mapPane("gmap");
-  if (!G_map){ G_map = new Map(el,{center:{lat:48.5,lng:11},zoom:4,disableDefaultUI:true,zoomControl:true,clickableIcons:false,gestureHandling:"greedy"}); G_info = new InfoWindow(); }
+  if (!G_map){ G_map = new Map(el,{styles:mapStyles(),center:{lat:48.5,lng:11},zoom:4,disableDefaultUI:true,zoomControl:true,clickableIcons:false,gestureHandling:"greedy"}); G_info = new InfoWindow(); }
+  G_map.setOptions({styles:mapStyles()});
   G_ov.forEach(o=>o.setMap(null)); G_ov = [];
   const b = new LatLngBounds(); let n = 0;
   const dot = (color,scale)=>({path:SymbolPath.CIRCLE,scale,fillColor:color,fillOpacity:1,strokeColor:"#fff",strokeWeight:2});
@@ -818,7 +858,7 @@ async function drawMap(list){
   try{ await loadLeaflet(); }catch(e){ el.innerHTML = '<div class="msg err"><b>Map couldn\'t load</b>Check your connection and try again.</div>'; return; }
   if (!L_map){
     L_map = L.map(el,{zoomControl:true,attributionControl:true});
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(L_map);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{className:"tiles",maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(L_map);
     L_layer = L.layerGroup().addTo(L_map);
   }
   L_layer.clearLayers();
@@ -842,6 +882,51 @@ function renderQuick(){
 }
 
 $("go").addEventListener("click", ()=>run());
+// ---------- theme (Auto / Light / Dark) ----------
+const darkMQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+function isDark(){ const t = document.documentElement.dataset.theme; return t ? t==="dark" : !!(darkMQ && darkMQ.matches); }
+const TH_ICON = {
+  auto:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+  light:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',
+  dark:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>'};
+function applyTheme(){
+  const t = store.get("theme","auto");
+  if (t==="auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  document.documentElement.classList.toggle("dark", isDark());
+  $("themeBtn").innerHTML = TH_ICON[t];
+  $("themeBtn").setAttribute("aria-label","Theme: "+(t==="auto"?"automatic (follows your phone)":t)+". Tap to change.");
+  $("tc").setAttribute("content", isDark() ? "#0f1222" : "#ffffff");
+  if (G_map) G_map.setOptions({styles:mapStyles()});
+}
+function mapStyles(){
+  const hidePoi = [{featureType:"poi",stylers:[{visibility:"off"}]},{featureType:"transit",elementType:"labels.icon",stylers:[{visibility:"off"}]}];
+  if (!isDark()) return hidePoi;
+  return [{elementType:"geometry",stylers:[{color:"#1b1f38"}]},{elementType:"labels.text.fill",stylers:[{color:"#a4a9c7"}]},{elementType:"labels.text.stroke",stylers:[{color:"#11142a"}]},
+    {featureType:"road",elementType:"geometry",stylers:[{color:"#2b3156"}]},{featureType:"road",elementType:"geometry.stroke",stylers:[{color:"#1b1f38"}]},
+    {featureType:"water",elementType:"geometry",stylers:[{color:"#0c1736"}]},{featureType:"landscape.natural",elementType:"geometry",stylers:[{color:"#1d2340"}]},...hidePoi];
+}
+$("themeBtn").addEventListener("click", ()=>{
+  const order = ["auto","light","dark"], t = store.get("theme","auto");
+  store.set("theme", order[(order.indexOf(t)+1)%3]); applyTheme();
+});
+if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener("change", applyTheme);
+
+function greet(){
+  const h = new Date().getHours();
+  const g = h<5 ? "Out late, explorer?" : h<12 ? "Good morning, explorer" : h<17 ? "Good afternoon, explorer" : h<22 ? "Good evening, explorer" : "Night owl mode";
+  $("eyebrow").textContent = g+" · up to "+walk.value+"-minute walks";
+}
+
+// ---------- Surprise me ----------
+$("dice").addEventListener("click", ()=>{
+  const pool = currentList().slice(0,20); if (!pool.length) return;
+  const pick = pool[Math.floor(Math.random()*pool.length)];
+  state.open = pick.id; render();
+  const btn = document.querySelector('.open[data-id="'+CSS.escape(pick.id)+'"]');
+  const li = btn && btn.closest(".pc");
+  if (li){ li.scrollIntoView({behavior:"smooth",block:"center"}); li.classList.add("wig"); setTimeout(()=>li.classList.remove("wig"),1600); }
+});
+
 $("topGo").addEventListener("click", ()=>{ window.scrollTo({top:0,behavior:"smooth"}); run(); });
 $("reBtn").addEventListener("click", ()=>run());
 $("sForm").addEventListener("submit", async e=>{
@@ -878,7 +963,7 @@ document.addEventListener("click", e=>{
   if (o){ state.open = state.open===o.dataset.id ? null : o.dataset.id; render(); }
 });
 
-loadLast(); showWalk(); renderQuick(); renderG(); showLoc(); setBusy(false);
+applyTheme(); loadLast(); showWalk(); renderQuick(); renderG(); showLoc(); setBusy(false);
 if (state.sort==="reviews") state.sort = "top";   // never spend Google requests just by opening the app
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
