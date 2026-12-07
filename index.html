@@ -61,7 +61,7 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
 @keyframes float{50%{transform:translateY(-8px)}}
 </style>
 <header class="top">
-  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v12</span></h2>
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v13</span></h2>
   <div class="tools">
     <button class="ib" id="themeBtn" aria-label="Theme: automatic"></button>
     <button class="ib pri" id="topGo" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -195,6 +195,7 @@ ol.tl{list-style:none;margin:8px 0 0;padding:0 0 0 18px;border-left:3px dashed c
 .gc p{margin:8px 0 0;color:var(--mute);font-size:15px}
 .gd{align-self:center;color:var(--mute);font-size:13px}
 .tips{margin-top:16px;line-height:1.7}
+.plan{margin:10px 0 0;color:var(--mute);font-size:14px}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:10px;background:var(--card);border-radius:14px;padding:4px}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;border:0;background:none;border-radius:10px;padding:0 12px;min-height:40px;font-size:15px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:6px}
@@ -264,7 +265,7 @@ ul.list.anim>li{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
   <div id="map" hidden></div>
   <button class="dice" id="dice" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Surprise me</button>
   <div id="out"></div>
-  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v12 · updated Dec 6, 2026</p>
+  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v13 · updated Dec 6, 2026</p>
 </main>
 
 <script>
@@ -910,79 +911,64 @@ function renderQuick(){
 }
 
 $("go").addEventListener("click", ()=>run());
-// ---------- City guides (hand-picked from travel guides and travellers' tips; stored in the app, so they work offline) ----------
+// ---------- City guides: your trip (hand-picked from travel guides and travellers' tips; stored in the app, so they work offline) ----------
+// Planned for: Prague Thu 17 – Sat 19 Dec 2026 (2 nights), Milan Sat 19 – Tue 22 Dec 2026 (3 nights).
 // Each stop: [time, name, note, lat, lon, cat]
 const GUIDES = {
-  prague: {name:"Prague", days:[
-    {t:"Day 1", title:"Old Town & Charles Bridge", stops:[
-      ["Morning","Old Town Square","Start at the heart of Prague. The Astronomical Clock puts on its little show every hour; climb the Old Town Hall tower for the rooftop view.",50.0875,14.4213,"sight"],
-      ["Late morning","Jewish Quarter (Josefov)","Synagogues and the Old Jewish Cemetery on one museum ticket. Closed on Saturdays and closes early on Fridays.",50.0903,14.4186,"cult"],
-      ["Lunch","Lokál Dlouhááá","Classic Czech pub food done right: goulash, svíčková and tank-fresh Pilsner.",50.0905,14.4250,"food"],
-      ["Afternoon","Klementinum","Guided tour of the baroque library hall and the astronomical tower, one of the best views over the Old Town.",50.0864,14.4161,"cult"],
-      ["Sunset","Charles Bridge","Walk across as the light drops — far calmer than at midday. Come back at sunrise if you want it almost empty.",50.0865,14.4114,"sight"],
-      ["Evening","Hemingway Bar","One of Prague's best-loved cocktail bars, a few minutes from the bridge. Book or arrive early.",50.0838,14.4150,"drink"]]},
-    {t:"Day 2", title:"Castle & Lesser Town", stops:[
-      ["Morning","Prague Castle","Go early and take tram 22 up the hill. St Vitus Cathedral and Golden Lane are the highlights.",50.0903,14.4005,"sight"],
-      ["Late morning","Strahov Monastery","Stunning old library halls, plus the monastery brewery for lunch next door.",50.0862,14.3891,"cult"],
-      ["Afternoon","Petřín Lookout Tower","Walk down through the Petřín gardens; the mini Eiffel Tower has one of the best views in the city.",50.0835,14.3951,"park"],
-      ["Afternoon","Lennon Wall","Colourful graffiti wall in Malá Strana, right by the little Čertovka canal.",50.0862,14.4069,"sight"],
-      ["Late afternoon","St Nicholas Church (Malá Strana)","Over-the-top baroque interior; the bell tower gives a close-up view of the rooftops.",50.0881,14.4036,"sight"],
-      ["Evening","Black light theatre","A very Prague kind of show: no words, glowing props and illusions. Several theatres in the Old Town.",50.0880,14.4220,"cult"]]},
-    {t:"Day 3", title:"Local Prague", stops:[
+  prague: {name:"Prague", plan:"Planned for Thu 17 – Sat 19 Dec (2 nights). Christmas markets are on the whole time.", days:[
+    {t:"Thu 17", date:"2026-12-17", title:"Arrival: Old Town & Christmas lights", note:"Easy first day for jet lag — everything is within a 10-minute walk.", stops:[
+      ["Afternoon","Old Town Square","The heart of Prague. The Astronomical Clock does its little show on the hour; climb the Old Town Hall tower for the rooftop view.",50.0875,14.4213,"sight"],
+      ["Dusk","Charles Bridge","Walk across as the lights come on, then back again — calmer than midday.",50.0865,14.4114,"sight"],
+      ["Evening","Old Town Square Christmas Market","Giant tree, mulled wine, trdelník and roast Prague ham. Open daily 10:00–22:00.",50.0875,14.4213,"shop"],
+      ["Dinner","Lokál Dlouhááá","Classic Czech pub food done right: goulash, svíčková and tank-fresh Pilsner.",50.0905,14.4250,"food"],
+      ["Late","AghaRTA Jazz Centrum","Cosy cellar jazz club near the square if you still have energy.",50.0859,14.4228,"fun"]]},
+    {t:"Fri 18", date:"2026-12-18", title:"Castle, Lesser Town & Jewish Quarter", note:"Your only full Prague day. The Jewish Museum closes Saturdays, so today is the day for it (winter hours end 16:30; the Old-New Synagogue closes early on Fridays).", stops:[
+      ["9:00","Prague Castle","Take tram 22 up to avoid the hill. St Vitus Cathedral and Golden Lane are the highlights.",50.0903,14.4005,"sight"],
+      ["Late morning","Lesser Town (Malá Strana)","Walk down through the old streets: St Nicholas Church, the Lennon Wall and the little Čertovka canal.",50.0881,14.4036,"sight"],
+      ["Lunch","Lesser Town café or pub","Warm up near the bridge before crossing back.",50.0865,14.4060,"food"],
+      ["Early afternoon","Jewish Quarter (Josefov)","Synagogues and the Old Jewish Cemetery on one ticket. Go by 14:00 to fit it in on a Friday.",50.0903,14.4186,"cult"],
+      ["Evening","Wenceslas Square Christmas Market","Livelier, food-focused market; open until 22:00.",50.0814,14.4280,"shop"],
+      ["Night","Black light theatre or Hemingway Bar","A wordless glowing show, or one of Prague's best cocktail bars.",50.0838,14.4150,"drink"]]},
+    {t:"Sat 19", date:"2026-12-19", title:"Morning, then off to Milan", note:"Half day before travelling. The Jewish Museum is closed on Saturdays.", stops:[
       ["Morning","Vyšehrad","The locals' castle: fortress walls, river views and the cemetery where Dvořák and Mucha rest. Metro C to Vyšehrad.",50.0645,14.4180,"sight"],
-      ["Late morning","Náplavka riverside","Riverside promenade; Saturday-morning farmers market and boat bars.",50.0700,14.4140,"park"],
-      ["Midday","Dancing House","Prague's famous wavy building. The rooftop bar has a great view for a coffee.",50.0755,14.4142,"sight"],
-      ["Afternoon","Wenceslas Square & Lucerna Passage","Big boulevard, then the art-nouveau arcade with David Černý's upside-down horse.",50.0812,14.4268,"sight"],
-      ["Late afternoon","Žižkov Television Tower","Sci-fi tower with giant crawling-baby sculptures; observation deck at the top.",50.0810,14.4511,"fun"],
-      ["Evening","AghaRTA Jazz Centrum","Cosy cellar jazz club in the Old Town with live music most nights.",50.0859,14.4228,"fun"]]},
-    {t:"Day trip", title:"If you have an extra day", stops:[
-      ["Full day","Kutná Hora (Sedlec Ossuary)","About an hour by train. The bone chapel is unforgettable, and St Barbara's Cathedral is stunning.",49.9620,15.2886,"sight"],
-      ["Full day","Český Krumlov","Fairytale castle town, but about 3 hours each way — best as a long day or an overnight.",48.8127,14.3175,"sight"]]},
-    {t:"Winter", title:"Christmas markets & more", note:"Old Town Square and Wenceslas Square markets: 28 Nov 2026 – 6 Jan 2027, daily 10:00–22:00 (free). Skip if your dates are outside this.", stops:[
-      ["Evening","Old Town Square Christmas Market","The classic one: giant tree, mulled wine, trdelník and roast ham.",50.0875,14.4213,"shop"],
-      ["Evening","Wenceslas Square Christmas Market","Livelier and more food-focused; open the same dates.",50.0814,14.4280,"shop"],
-      ["Anytime","Letná Park viewpoint","The beer garden is summer-only, but the view of the bridges is free all year.",50.0948,14.4158,"park"]]}],
-    tips:["Buy a 24h or 72h public transport ticket and validate it on first use.","Jewish Museum is closed on Saturdays; many National Gallery venues close on Mondays.","Cards work almost everywhere, but carry a little Czech koruna for market stalls."]},
+      ["Late morning","Náměstí Míru Christmas Market","Smaller, more local market in front of a big church in Vinohrady (on until 24 Dec).",50.0755,14.4378,"shop"],
+      ["Alternative","Petřín Lookout Tower","If you'd rather have one last big view: the mini Eiffel Tower above the Lesser Town.",50.0835,14.3951,"park"]]}],
+    tips:["Buy a 24h or 72h public transport ticket and validate it on first use.","Jewish Museum: closed Saturdays; winter hours 9:00–16:30.","Cards work almost everywhere, but carry a little Czech koruna for market stalls."]},
 
-  milan: {name:"Milan", days:[
-    {t:"Day 1", title:"Duomo, Galleria & Brera", stops:[
-      ["Morning","Duomo di Milano","Book online and go up to the rooftop terraces — walking among the spires is the highlight.",45.4641,9.1919,"sight"],
-      ["Late morning","Galleria Vittorio Emanuele II","Glass-roofed 1800s arcade. Spin your heel on the bull mosaic for luck.",45.4659,9.1900,"sight"],
-      ["Midday","Teatro alla Scala","The museum lets you peek into the famous opera house from a box.",45.4674,9.1895,"cult"],
-      ["Afternoon","Pinacoteca di Brera","Top Italian art gallery in Milan's prettiest neighbourhood; wander Brera's lanes afterwards.",45.4719,9.1880,"cult"],
-      ["Evening","Camparino in Galleria","Historic bar for your first aperitivo — Campari spritz with snacks.",45.4655,9.1906,"drink"]]},
-    {t:"Day 2", title:"Leonardo, castle & canals", stops:[
-      ["Morning","The Last Supper (Santa Maria delle Grazie)","Leonardo's mural. Tickets are timed and sell out — book on the official site or a tour well ahead.",45.4659,9.1709,"cult"],
-      ["Late morning","San Maurizio al Monastero Maggiore","Nicknamed Milan's Sistine Chapel: every wall covered in frescoes. Free and often quiet.",45.4655,9.1784,"sight"],
-      ["Lunch","Basilica di Sant'Ambrogio","Milan's oldest church, a peaceful brick courtyard a short walk away.",45.4624,9.1755,"sight"],
-      ["Afternoon","Castello Sforzesco","Big red-brick castle with museums (including Michelangelo's last sculpture).",45.4705,9.1795,"sight"],
-      ["Afternoon","Parco Sempione & Arco della Pace","Stroll through the park behind the castle to the triumphal arch.",45.4756,9.1726,"park"],
+  milan: {name:"Milan", plan:"Planned for Sat 19 – Tue 22 Dec (3 nights). Most museums — including the Last Supper — are closed on Mondays.", days:[
+    {t:"Sat 19", date:"2026-12-19", title:"Arrival: Duomo lights & aperitivo", note:"Evening after the trip from Prague.", stops:[
+      ["Evening","Christmas market at Piazza del Duomo","Wooden chalets around the lit-up cathedral; panettone and roasted chestnuts.",45.4641,9.1919,"shop"],
+      ["Evening","Galleria Vittorio Emanuele II","The glass arcade is at its best at night. Spin your heel on the bull mosaic for luck.",45.4659,9.1900,"sight"],
+      ["Aperitivo","Camparino in Galleria","Historic bar at the Galleria entrance for your first Campari spritz.",45.4655,9.1906,"drink"],
+      ["Dinner","Risotto alla milanese","Try Milan's saffron risotto or a cotoletta at a traditional trattoria.",45.4600,9.1880,"food"]]},
+    {t:"Sun 20", date:"2026-12-20", title:"Duomo rooftop, Leonardo & canals", note:"Your full day for the big sights — the Last Supper is closed on Monday, so book it for today.", stops:[
+      ["Morning","Duomo rooftop terraces","Book online and go early. Walking among the spires is the highlight of Milan.",45.4641,9.1919,"sight"],
+      ["Late morning","The Last Supper (Santa Maria delle Grazie)","Timed tickets only, no walk-ups — book on the official site or a tour as soon as you can.",45.4659,9.1709,"cult"],
+      ["Midday","San Maurizio al Monastero Maggiore","'Milan's Sistine Chapel': every wall covered in frescoes. Free.",45.4655,9.1784,"sight"],
+      ["Afternoon","Castello Sforzesco & Parco Sempione","Red-brick castle with Michelangelo's last sculpture, then stroll to the Arco della Pace.",45.4705,9.1795,"sight"],
       ["Evening","Navigli & Darsena","The canals are Milan's night out: aperitivo along Naviglio Grande, then dinner.",45.4537,9.1760,"drink"]]},
-    {t:"Day 3", title:"Modern Milan", stops:[
-      ["Morning","Bosco Verticale","The famous 'vertical forest' towers covered in trees.",45.4855,9.1904,"sight"],
-      ["Late morning","Piazza Gae Aulenti","Futuristic square in Porta Nuova with fountains and skyscrapers.",45.4837,9.1899,"sight"],
-      ["Lunch","Isola district","Small, local neighbourhood with good cafés and street art.",45.4870,9.1890,"food"],
-      ["Afternoon","Museo della Scienza e della Tecnologia","Huge, fun science museum with Leonardo's machines, a submarine and trains.",45.4627,9.1710,"fun"],
-      ["Afternoon","San Siro Stadium tour","Alternative for football fans: the stadium and museum of AC Milan and Inter.",45.4781,9.1240,"fun"],
-      ["Evening","Risotto alla milanese or cotoletta","Try Milan's own dishes at a traditional trattoria for your last dinner.",45.4600,9.1880,"food"]]},
-    {t:"Day trip", title:"Easy day trips by train", stops:[
-      ["Full day","Lake Como (Como town)","About 40–60 min by train. Trains from Cadorna stop right by the lake; take a boat or the funicular to Brunate.",45.8120,9.0850,"park"],
-      ["Full day","Bergamo Città Alta","About an hour by train; a walled hilltop old town reached by funicular.",45.7036,9.6622,"sight"]]},
-    {t:"Winter", title:"Christmas markets & more", note:"Duomo market about 1 Dec 2026 – 6 Jan 2027. Oh Bej! Oh Bej! runs for a few days around 7 December (2026 dates not confirmed). Skip if your dates are outside this.", stops:[
-      ["Evening","Christmas market at Piazza del Duomo","Wooden chalets around the cathedral; try panettone and roasted chestnuts.",45.4641,9.1919,"shop"],
-      ["Day","Oh Bej! Oh Bej! fair","Milan's oldest Christmas fair, around Castello Sforzesco, only for a few days in early December.",45.4705,9.1795,"shop"],
-      ["Evening","Christmas village at Porta Venezia","Ice skating and lights in the Giardini Indro Montanelli.",45.4740,9.2000,"fun"]]}],
-    tips:["The Last Supper must be booked ahead — no walk-up tickets.","Book Duomo rooftop tickets online to skip the queue.","Aperitivo is usually 18:00–21:00; dinner starts late."]}
+    {t:"Mon 21", date:"2026-12-21", title:"Lake Como day trip", note:"Monday is museum-closing day in Milan, so it's the perfect day to leave the city.", stops:[
+      ["Morning","Train to Como","About 40–60 min. Trains from Milano Cadorna arrive at Como Lago, right by the water.",45.8120,9.0850,"park"],
+      ["Midday","Funicular to Brunate","Short ride up the mountain for the classic view over the lake.",45.8180,9.0940,"sight"],
+      ["Afternoon","Como lakefront & old town","Walk the promenade to Villa Olmo, then the old streets and the Duomo.",45.8110,9.0830,"sight"],
+      ["Dusk","Città dei Balocchi Christmas lights","Como's famous Christmas festival: light shows on the buildings and market stalls (late Nov – 6 Jan).",45.8112,9.0852,"fun"],
+      ["Evening","Porta Nuova & Piazza Gae Aulenti","Back in Milan: futuristic skyscrapers, the Bosco Verticale and dinner in Isola.",45.4837,9.1899,"sight"]]},
+    {t:"Tue 22", date:"2026-12-22", title:"Last morning", note:"Short morning before your flight.", stops:[
+      ["Breakfast","Pasticceria Marchesi","Historic pastry shop — good place to grab panettone to take home.",45.4645,9.1810,"food"],
+      ["Morning","Brera neighbourhood","Milan's prettiest streets; the Pinacoteca di Brera opens 8:30 if you have time.",45.4719,9.1878,"cult"]]}],
+    tips:["The Last Supper must be booked ahead — no walk-up tickets, and it's closed Mondays.","Book Duomo rooftop tickets online to skip the queue.","Aperitivo is usually 18:00–21:00; dinner starts late."]}
 };
 
 function guideStop(city,day,s,i){
   return {id:"guide:"+city+":"+day+":"+i, name:s[1], note:s[2], lat:s[3], lon:s[4], cat:s[5], kind:GUIDES[city].name+" · "+s[0], city:GUIDES[city].name};
 }
 function guideCityDefault(){
+  const t = new Date(), md = (t.getMonth()+1)*100+t.getDate();
+  if (t.getFullYear()===2026 && md>=1219 && md<=1222) return "milan";
   if (state.here){ if (dist(state.here,{lat:45.4642,lon:9.19}) < 60000) return "milan"; if (dist(state.here,{lat:50.0875,lon:14.4213}) < 60000) return "prague"; }
   return "prague";
 }
-state.gcity = null; state.gday = 0; state.pop = null; state.popBusy = false; state.popErr = "";
+state.gcity = null; state.gday = null; state.pop = null; state.popBusy = false; state.popErr = "";
 
 function renderGuides(){
   const city = state.gcity || (state.gcity = guideCityDefault());
@@ -991,7 +977,9 @@ function renderGuides(){
   let body = "";
   if (city==="popular") body = renderPopular();
   else {
-    const G = GUIDES[city], d = Math.min(state.gday, G.days.length-1), D = G.days[d];
+    const G = GUIDES[city];
+    if (state.gday===null){ const t = new Date(); const iso = t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"); const k = G.days.findIndex(x=>x.date===iso); state.gday = k<0 ? 0 : k; }
+    const d = Math.min(state.gday, G.days.length-1), D = G.days[d];
     const dayChips = G.days.map((x,i)=>`<button data-gday="${i}" aria-pressed="${i===d}">${esc(x.t)}</button>`).join("");
     const stops = D.stops.map((s,i)=>{
       const p = guideStop(city,d,s,i), saved = isSaved(p.id), q = encodeURIComponent(s[1]+", "+G.name);
@@ -1012,6 +1000,7 @@ function renderGuides(){
         </div></li>`;
     }).join("");
     body = `<div class="days" role="group" aria-label="Day">${dayChips}</div>
+      <p class="plan">${esc(G.plan)}</p>
       <h3 class="serif gtitle">${esc(D.t)} · ${esc(D.title)}</h3>
       ${D.note?`<div class="gban"><span>${esc(D.note)}</span></div>`:""}
       <ol class="tl${state.ganim?" anim":""}">${stops}</ol>
@@ -1145,7 +1134,7 @@ $("tGuides").addEventListener("click", ()=>{ state.tab="guides"; state.ganim = t
 $("mapBtn").addEventListener("click", ()=>{ state.map=!state.map; $("map").hidden=!state.map; render(); if (state.map) ensureOsmForMap(); });
 document.addEventListener("click", e=>{
   const gc = e.target.closest("[data-gcity]");
-  if (gc){ state.gcity = gc.dataset.gcity; state.gday = 0; state.ganim = true; render(); return; }
+  if (gc){ state.gcity = gc.dataset.gcity; state.gday = null; state.ganim = true; render(); return; }
   const gd = e.target.closest("[data-gday]");
   if (gd){ state.gday = +gd.dataset.gday; state.ganim = true; render(); return; }
   if (e.target.closest("#popGo")){ loadPopular(); return; }
