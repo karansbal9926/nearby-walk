@@ -61,13 +61,14 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
 @keyframes float{50%{transform:translateY(-8px)}}
 </style>
 <header class="top">
-  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v11</span></h2>
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v12</span></h2>
   <div class="tools">
     <button class="ib" id="themeBtn" aria-label="Theme: automatic"></button>
     <button class="ib pri" id="topGo" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   </div>
 </header>
 
+<div class="offline" id="offline" hidden>You're offline — your Saved places and city Guides still work.</div>
 <main class="wrap">
   <section class="hero">
     <div class="stars" aria-hidden="true"></div>
@@ -173,6 +174,27 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .seg button{border:0;background:none;border-radius:10px;padding:0 14px;min-height:40px;font-size:15px;color:var(--mute);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
 .mapb{min-height:48px;font-size:15px;border-radius:14px;padding:0 14px;white-space:nowrap;flex:none;gap:8px}
+@media(max-width:440px){.mapb span{display:none}.mapb{padding:0 12px}.seg button{padding:0 10px}}
+.bar.guides .tabs,.bar.guides .r2,.bar.guides #mapBtn{display:none}
+.offline{position:sticky;top:69px;z-index:19;background:#3a2a00;color:#ffe9a8;text-align:center;font-size:14px;padding:8px 16px}
+.offline[hidden]{display:none}
+.cities,.days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:14px}
+.cities::-webkit-scrollbar,.days::-webkit-scrollbar{display:none}
+.cities button,.days button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 16px;min-height:42px;font-size:15px;white-space:nowrap;color:var(--ink)}
+.cities button[aria-pressed=true]{background:linear-gradient(135deg,#3d63ff,#7a5cff);color:#fff;border-color:transparent;font-weight:600}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.gtitle{font-size:24px;line-height:1.2;margin:18px 0 6px}
+ol.tl{list-style:none;margin:8px 0 0;padding:0 0 0 18px;border-left:3px dashed color-mix(in srgb,var(--violet) 45%,transparent);display:grid;gap:12px}
+.gs{position:relative}
+.tl.anim .gs{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
+.gs::before{content:"";position:absolute;left:-27px;top:6px;width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,var(--coral),var(--violet));box-shadow:0 0 0 4px var(--bg)}
+.gt{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--violet);margin-bottom:4px}
+.gc{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 12px 14px 14px;box-shadow:var(--sh)}
+.gh{display:flex;align-items:center;gap:12px}
+.gh b{flex:1;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;line-height:1.25}
+.gc p{margin:8px 0 0;color:var(--mute);font-size:15px}
+.gd{align-self:center;color:var(--mute);font-size:13px}
+.tips{margin-top:16px;line-height:1.7}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:10px;background:var(--card);border-radius:14px;padding:4px}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;border:0;background:none;border-radius:10px;padding:0 12px;min-height:40px;font-size:15px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:6px}
@@ -188,7 +210,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 </style>
   <div class="bar" id="bar">
     <div class="r1">
-      <div class="seg" role="group" aria-label="Show"><button id="tNear" aria-pressed="true">Nearby (0)</button><button id="tSaved" aria-pressed="false">Saved (0)</button></div>
+      <div class="seg" role="group" aria-label="Show"><button id="tNear" aria-pressed="true">Nearby (0)</button><button id="tSaved" aria-pressed="false">Saved (0)</button><button id="tGuides" aria-pressed="false">Guides</button></div>
       <button class="btn ghost mapb" id="mapBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span id="mapT">Map</span></button>
     </div>
     <div class="tabs" id="tabs" role="group" aria-label="Category"></div>
@@ -242,7 +264,7 @@ ul.list.anim>li{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
   <div id="map" hidden></div>
   <button class="dice" id="dice" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Surprise me</button>
   <div id="out"></div>
-  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v11 · updated Dec 6, 2026</p>
+  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v12 · updated Dec 6, 2026</p>
 </main>
 
 <script>
@@ -557,6 +579,7 @@ async function run(origin){
     let here, src, label = "";
     if (origin){ here = {lat:origin.lat,lon:origin.lon}; src = origin.src; label = origin.label; }
     else { setBusy(true,"Finding you…"); here = await getLocation(); src = "gps"; }
+    state.city = origin && origin.city ? origin.city : (state.here && dist(here,state.here)<2000 ? state.city : "");
     const min = +walk.value;
     let list = null, source = "osm", fmin = min, why = "";
     if (state.gkey && state.useG){
@@ -571,7 +594,7 @@ async function run(origin){
       list = o.list; fmin = o.min; if (src==="gps" && !label) label = o.label;
       state.osm = list;
     } else state.osm = null;
-    state.here = here; state.src = src; state.label = label; state.savedAt = 0;
+    state.here = here; state.src = src; state.label = label; state.savedAt = 0; state.pop = null; state.gcity = null; loadPopularCache();
     state.source = source; state.why = why; state.fetchedMin = fmin;
     state.places = list; state.open = null; state.tab = "near"; state.anim = true;
     state.glist = source==="google" ? list : null; state.gmin = source==="google" ? fmin : 0; state.gerr = "";
@@ -700,7 +723,7 @@ function renderG(){
 const isSaved = id => state.saved.some(s=>s.id===id);
 function toggleSave(p){
   if (isSaved(p.id)) state.saved = state.saved.filter(s=>s.id!==p.id);
-  else state.saved.unshift({id:p.id,name:p.name,local:p.local,cat:p.cat,kind:p.kind,lat:p.lat,lon:p.lon,famous:p.famous,wiki:p.wiki,cuisine:p.cuisine,hours:p.hours,web:p.web,rating:p.rating,reviews:p.reviews,gurl:p.gurl});
+  else state.saved.unshift({id:p.id,name:p.name,local:p.local,cat:p.cat,kind:p.kind,lat:p.lat,lon:p.lon,famous:p.famous,wiki:p.wiki,cuisine:p.cuisine,hours:p.hours,web:p.web,rating:p.rating,reviews:p.reviews,gurl:p.gurl,note:p.note});
   store.set("saved",state.saved);
 }
 
@@ -721,11 +744,12 @@ function currentList(osmOnly){
 
 function renderBar(){
   const lim = +walk.value;
-  const pool = state.tab==="saved" ? state.saved : (state.sort==="reviews" ? (state.glist||[]) : state.places).filter(p=>p.min<=lim);
+  const pool = state.tab!=="near" ? state.saved : (state.sort==="reviews" ? (state.glist||[]) : state.places).filter(p=>p.min<=lim);
   const counts = {}; for (const p of pool) counts[p.cat]=(counts[p.cat]||0)+1;
   $("tNear").textContent = "Nearby ("+state.places.filter(p=>p.min<=lim).length+")";
   $("tSaved").textContent = "Saved ("+state.saved.length+")";
-  $("tNear").setAttribute("aria-pressed", state.tab==="near"); $("tSaved").setAttribute("aria-pressed", state.tab==="saved");
+  $("tNear").setAttribute("aria-pressed", state.tab==="near"); $("tSaved").setAttribute("aria-pressed", state.tab==="saved"); $("tGuides").setAttribute("aria-pressed", state.tab==="guides");
+  $("bar").classList.toggle("guides", state.tab==="guides");
   $("tabs").innerHTML = CATS.map(c=>`<button data-cat="${c.id}" aria-pressed="${state.cat===c.id}" style="--c:${c.color}">${c.id==="all"?"":icon(c.id,16)}${esc(c.label)} <em>${c.id==="all"?pool.length:(counts[c.id]||0)}</em></button>`).join("");
   document.querySelectorAll(".sort button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.sort===state.sort));
   $("mapT").textContent = state.map ? "List" : "Map";
@@ -745,6 +769,7 @@ function card(p){
     </button>
     <button class="heart" data-save="${esc(p.id)}" aria-pressed="${saved}" aria-label="${saved?"Remove from saved":"Save"} ${esc(p.name)}">${HEART}</button></div>
     ${open?`<div class="det">
+      ${p.note?`<p>${esc(p.note)}</p>`:""}
       ${p.local?`<p>Local name: ${esc(p.local)}</p>`:""}
       ${p.hours?`<p>Hours: ${esc(p.hours)}</p>`:""}
       <div class="acts">
@@ -759,6 +784,9 @@ function card(p){
 function render(){
   renderBar(); gSummary();
   setTimeout(()=>{ state.anim = false; }, 0);
+  showNet();
+  if (state.tab==="guides"){ $("dice").hidden = true; $("map").hidden = true; renderGuides(); return; }
+  $("map").hidden = !state.map;
   $("dice").hidden = !(state.here && !state.map && currentList().length > 1);
   const OSM = '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
   $("credit").innerHTML = state.source==="google" ? (gmOK() ? 'Places, ratings, map and address search from Google Maps.' : 'List and ratings from Google Maps. Map and address search © '+OSM+'.') : 'Places, map and addresses © '+OSM+'.';
@@ -878,10 +906,179 @@ async function drawMap(list){
 }
 
 function renderQuick(){
-  $("quick").innerHTML = SPOTS.map(([city,list])=>`<div class="qrow"><span>${city}</span>${list.map(([n,la,lo])=>`<button data-spot="${la},${lo}" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>`).join("");
+  $("quick").innerHTML = SPOTS.map(([city,list])=>`<div class="qrow"><span>${city}</span>${list.map(([n,la,lo])=>`<button data-spot="${la},${lo}" data-name="${esc(n)}" data-city="${esc(city)}">${esc(n)}</button>`).join("")}</div>`).join("");
 }
 
 $("go").addEventListener("click", ()=>run());
+// ---------- City guides (hand-picked from travel guides and travellers' tips; stored in the app, so they work offline) ----------
+// Each stop: [time, name, note, lat, lon, cat]
+const GUIDES = {
+  prague: {name:"Prague", days:[
+    {t:"Day 1", title:"Old Town & Charles Bridge", stops:[
+      ["Morning","Old Town Square","Start at the heart of Prague. The Astronomical Clock puts on its little show every hour; climb the Old Town Hall tower for the rooftop view.",50.0875,14.4213,"sight"],
+      ["Late morning","Jewish Quarter (Josefov)","Synagogues and the Old Jewish Cemetery on one museum ticket. Closed on Saturdays and closes early on Fridays.",50.0903,14.4186,"cult"],
+      ["Lunch","Lokál Dlouhááá","Classic Czech pub food done right: goulash, svíčková and tank-fresh Pilsner.",50.0905,14.4250,"food"],
+      ["Afternoon","Klementinum","Guided tour of the baroque library hall and the astronomical tower, one of the best views over the Old Town.",50.0864,14.4161,"cult"],
+      ["Sunset","Charles Bridge","Walk across as the light drops — far calmer than at midday. Come back at sunrise if you want it almost empty.",50.0865,14.4114,"sight"],
+      ["Evening","Hemingway Bar","One of Prague's best-loved cocktail bars, a few minutes from the bridge. Book or arrive early.",50.0838,14.4150,"drink"]]},
+    {t:"Day 2", title:"Castle & Lesser Town", stops:[
+      ["Morning","Prague Castle","Go early and take tram 22 up the hill. St Vitus Cathedral and Golden Lane are the highlights.",50.0903,14.4005,"sight"],
+      ["Late morning","Strahov Monastery","Stunning old library halls, plus the monastery brewery for lunch next door.",50.0862,14.3891,"cult"],
+      ["Afternoon","Petřín Lookout Tower","Walk down through the Petřín gardens; the mini Eiffel Tower has one of the best views in the city.",50.0835,14.3951,"park"],
+      ["Afternoon","Lennon Wall","Colourful graffiti wall in Malá Strana, right by the little Čertovka canal.",50.0862,14.4069,"sight"],
+      ["Late afternoon","St Nicholas Church (Malá Strana)","Over-the-top baroque interior; the bell tower gives a close-up view of the rooftops.",50.0881,14.4036,"sight"],
+      ["Evening","Black light theatre","A very Prague kind of show: no words, glowing props and illusions. Several theatres in the Old Town.",50.0880,14.4220,"cult"]]},
+    {t:"Day 3", title:"Local Prague", stops:[
+      ["Morning","Vyšehrad","The locals' castle: fortress walls, river views and the cemetery where Dvořák and Mucha rest. Metro C to Vyšehrad.",50.0645,14.4180,"sight"],
+      ["Late morning","Náplavka riverside","Riverside promenade; Saturday-morning farmers market and boat bars.",50.0700,14.4140,"park"],
+      ["Midday","Dancing House","Prague's famous wavy building. The rooftop bar has a great view for a coffee.",50.0755,14.4142,"sight"],
+      ["Afternoon","Wenceslas Square & Lucerna Passage","Big boulevard, then the art-nouveau arcade with David Černý's upside-down horse.",50.0812,14.4268,"sight"],
+      ["Late afternoon","Žižkov Television Tower","Sci-fi tower with giant crawling-baby sculptures; observation deck at the top.",50.0810,14.4511,"fun"],
+      ["Evening","AghaRTA Jazz Centrum","Cosy cellar jazz club in the Old Town with live music most nights.",50.0859,14.4228,"fun"]]},
+    {t:"Day trip", title:"If you have an extra day", stops:[
+      ["Full day","Kutná Hora (Sedlec Ossuary)","About an hour by train. The bone chapel is unforgettable, and St Barbara's Cathedral is stunning.",49.9620,15.2886,"sight"],
+      ["Full day","Český Krumlov","Fairytale castle town, but about 3 hours each way — best as a long day or an overnight.",48.8127,14.3175,"sight"]]},
+    {t:"Winter", title:"Christmas markets & more", note:"Old Town Square and Wenceslas Square markets: 28 Nov 2026 – 6 Jan 2027, daily 10:00–22:00 (free). Skip if your dates are outside this.", stops:[
+      ["Evening","Old Town Square Christmas Market","The classic one: giant tree, mulled wine, trdelník and roast ham.",50.0875,14.4213,"shop"],
+      ["Evening","Wenceslas Square Christmas Market","Livelier and more food-focused; open the same dates.",50.0814,14.4280,"shop"],
+      ["Anytime","Letná Park viewpoint","The beer garden is summer-only, but the view of the bridges is free all year.",50.0948,14.4158,"park"]]}],
+    tips:["Buy a 24h or 72h public transport ticket and validate it on first use.","Jewish Museum is closed on Saturdays; many National Gallery venues close on Mondays.","Cards work almost everywhere, but carry a little Czech koruna for market stalls."]},
+
+  milan: {name:"Milan", days:[
+    {t:"Day 1", title:"Duomo, Galleria & Brera", stops:[
+      ["Morning","Duomo di Milano","Book online and go up to the rooftop terraces — walking among the spires is the highlight.",45.4641,9.1919,"sight"],
+      ["Late morning","Galleria Vittorio Emanuele II","Glass-roofed 1800s arcade. Spin your heel on the bull mosaic for luck.",45.4659,9.1900,"sight"],
+      ["Midday","Teatro alla Scala","The museum lets you peek into the famous opera house from a box.",45.4674,9.1895,"cult"],
+      ["Afternoon","Pinacoteca di Brera","Top Italian art gallery in Milan's prettiest neighbourhood; wander Brera's lanes afterwards.",45.4719,9.1880,"cult"],
+      ["Evening","Camparino in Galleria","Historic bar for your first aperitivo — Campari spritz with snacks.",45.4655,9.1906,"drink"]]},
+    {t:"Day 2", title:"Leonardo, castle & canals", stops:[
+      ["Morning","The Last Supper (Santa Maria delle Grazie)","Leonardo's mural. Tickets are timed and sell out — book on the official site or a tour well ahead.",45.4659,9.1709,"cult"],
+      ["Late morning","San Maurizio al Monastero Maggiore","Nicknamed Milan's Sistine Chapel: every wall covered in frescoes. Free and often quiet.",45.4655,9.1784,"sight"],
+      ["Lunch","Basilica di Sant'Ambrogio","Milan's oldest church, a peaceful brick courtyard a short walk away.",45.4624,9.1755,"sight"],
+      ["Afternoon","Castello Sforzesco","Big red-brick castle with museums (including Michelangelo's last sculpture).",45.4705,9.1795,"sight"],
+      ["Afternoon","Parco Sempione & Arco della Pace","Stroll through the park behind the castle to the triumphal arch.",45.4756,9.1726,"park"],
+      ["Evening","Navigli & Darsena","The canals are Milan's night out: aperitivo along Naviglio Grande, then dinner.",45.4537,9.1760,"drink"]]},
+    {t:"Day 3", title:"Modern Milan", stops:[
+      ["Morning","Bosco Verticale","The famous 'vertical forest' towers covered in trees.",45.4855,9.1904,"sight"],
+      ["Late morning","Piazza Gae Aulenti","Futuristic square in Porta Nuova with fountains and skyscrapers.",45.4837,9.1899,"sight"],
+      ["Lunch","Isola district","Small, local neighbourhood with good cafés and street art.",45.4870,9.1890,"food"],
+      ["Afternoon","Museo della Scienza e della Tecnologia","Huge, fun science museum with Leonardo's machines, a submarine and trains.",45.4627,9.1710,"fun"],
+      ["Afternoon","San Siro Stadium tour","Alternative for football fans: the stadium and museum of AC Milan and Inter.",45.4781,9.1240,"fun"],
+      ["Evening","Risotto alla milanese or cotoletta","Try Milan's own dishes at a traditional trattoria for your last dinner.",45.4600,9.1880,"food"]]},
+    {t:"Day trip", title:"Easy day trips by train", stops:[
+      ["Full day","Lake Como (Como town)","About 40–60 min by train. Trains from Cadorna stop right by the lake; take a boat or the funicular to Brunate.",45.8120,9.0850,"park"],
+      ["Full day","Bergamo Città Alta","About an hour by train; a walled hilltop old town reached by funicular.",45.7036,9.6622,"sight"]]},
+    {t:"Winter", title:"Christmas markets & more", note:"Duomo market about 1 Dec 2026 – 6 Jan 2027. Oh Bej! Oh Bej! runs for a few days around 7 December (2026 dates not confirmed). Skip if your dates are outside this.", stops:[
+      ["Evening","Christmas market at Piazza del Duomo","Wooden chalets around the cathedral; try panettone and roasted chestnuts.",45.4641,9.1919,"shop"],
+      ["Day","Oh Bej! Oh Bej! fair","Milan's oldest Christmas fair, around Castello Sforzesco, only for a few days in early December.",45.4705,9.1795,"shop"],
+      ["Evening","Christmas village at Porta Venezia","Ice skating and lights in the Giardini Indro Montanelli.",45.4740,9.2000,"fun"]]}],
+    tips:["The Last Supper must be booked ahead — no walk-up tickets.","Book Duomo rooftop tickets online to skip the queue.","Aperitivo is usually 18:00–21:00; dinner starts late."]}
+};
+
+function guideStop(city,day,s,i){
+  return {id:"guide:"+city+":"+day+":"+i, name:s[1], note:s[2], lat:s[3], lon:s[4], cat:s[5], kind:GUIDES[city].name+" · "+s[0], city:GUIDES[city].name};
+}
+function guideCityDefault(){
+  if (state.here){ if (dist(state.here,{lat:45.4642,lon:9.19}) < 60000) return "milan"; if (dist(state.here,{lat:50.0875,lon:14.4213}) < 60000) return "prague"; }
+  return "prague";
+}
+state.gcity = null; state.gday = 0; state.pop = null; state.popBusy = false; state.popErr = "";
+
+function renderGuides(){
+  const city = state.gcity || (state.gcity = guideCityDefault());
+  const cityChips = Object.keys(GUIDES).map(k=>`<button data-gcity="${k}" aria-pressed="${city===k}">${esc(GUIDES[k].name)}</button>`).join("")
+    + `<button data-gcity="popular" aria-pressed="${city==="popular"}">Popular near you</button>`;
+  let body = "";
+  if (city==="popular") body = renderPopular();
+  else {
+    const G = GUIDES[city], d = Math.min(state.gday, G.days.length-1), D = G.days[d];
+    const dayChips = G.days.map((x,i)=>`<button data-gday="${i}" aria-pressed="${i===d}">${esc(x.t)}</button>`).join("");
+    const stops = D.stops.map((s,i)=>{
+      const p = guideStop(city,d,s,i), saved = isSaved(p.id), q = encodeURIComponent(s[1]+", "+G.name);
+      const far = state.here ? dist(state.here,p) : null;
+      return `<li class="gs" style="animation-delay:${i*40}ms">
+        <span class="gt">${esc(s[0])}</span>
+        <div class="gc">
+          <div class="gh"><span class="ic" style="background:linear-gradient(135deg,${CAT[p.cat].color}38,${CAT[p.cat].color}12)">${icon(p.cat)}</span>
+            <b>${esc(p.name)}</b>
+            <button class="heart" data-gsave="${esc(p.id)}" aria-pressed="${saved}" aria-label="${saved?"Remove from saved":"Save"} ${esc(p.name)}">${HEART}</button></div>
+          <p>${esc(p.note)}</p>
+          <div class="acts">
+            <a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=transit" target="_blank" rel="noopener">Get there</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=walking" target="_blank" rel="noopener">Walk</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Reviews &amp; photos</a>
+            ${far!==null && far < 300000 ? `<span class="gd">${far<1000?Math.round(far/10)*10+" m":(far/1000).toFixed(1)+" km"} away</span>`:""}
+          </div>
+        </div></li>`;
+    }).join("");
+    body = `<div class="days" role="group" aria-label="Day">${dayChips}</div>
+      <h3 class="serif gtitle">${esc(D.t)} · ${esc(D.title)}</h3>
+      ${D.note?`<div class="gban"><span>${esc(D.note)}</span></div>`:""}
+      <ol class="tl${state.ganim?" anim":""}">${stops}</ol>
+      <div class="msg tips"><b>Good to know in ${esc(G.name)}</b>${G.tips.map(t=>"• "+esc(t)).join("<br>")}</div>
+      <p class="foot" style="margin:10px 0 0">Hand-picked from travel guides and travellers' recommendations. Saved here, so it works without signal. Check opening times before you go.</p>`;
+  }
+  $("out").innerHTML = `<div class="cities" role="group" aria-label="City">${cityChips}</div>${body}`;
+  state.ganim = false;
+}
+
+// ---------- "Popular near you": Google's most-reviewed sights for the city you're in (1 request per city per day) ----------
+function cityName(){
+  const parts = (state.label||"").split(",").map(x=>x.trim()).filter(Boolean);
+  return state.city || (parts.length ? parts[parts.length-1] : "");
+}
+function renderPopular(){
+  const c = cityName();
+  if (!state.here) return `<div class="msg"><b>Find your location first</b>Tap the blue button (or pick a spot), then come back here.</div>`;
+  if (!state.gkey) return `<div class="msg"><b>Add your Google key first</b>Open “Google ratings” above. The Prague and Milan plans work without it.</div>`;
+  if (state.popBusy) return `<div class="msg"><b>Asking Google…</b>Finding the most-reviewed things to do${c?" in "+esc(c):""}.</div>`;
+  if (state.popErr) return `<div class="msg err"><b>Couldn't load the list</b>${esc(state.popErr)}</div>`;
+  const P = state.pop;
+  if (!P || P.key!==popKey()) return `<div class="msg"><b>Popular${c?" in "+esc(c):" near you"}</b>Google's most-reviewed sights and things to do in this city, including ones beyond walking distance. Uses 1 Google request, then it's saved for the day.</div><button class="btn more" id="popGo" style="width:100%">Show what's popular${c?" in "+esc(c):""}</button>`;
+  const list = withDist(P.raw,state.here).sort((a,b)=>b.reviews-a.reviews);
+  return `<h3 class="serif gtitle">Most-reviewed in ${esc(P.city||"this area")}</h3><ul class="list">${list.map(card).join("")}</ul><p class="foot" style="margin:10px 0 0">Places and ratings from Google Maps</p>`;
+}
+const popKey = ()=> state.here ? (cityName()||"")+"|"+state.here.lat.toFixed(1)+","+state.here.lon.toFixed(1) : "";
+function loadPopularCache(){
+  const C = store.get("pop1",[]).filter(x=>Date.now()-x.at < 24*3600*1000);
+  const hit = C.find(x=>x.key===popKey()); if (hit) state.pop = hit;
+}
+async function loadPopular(){
+  if (state.popBusy || !state.here || !state.gkey) return;
+  if (gLocked()){ state.popErr = "Your Google allowance for this month is used up — back on "+gResets()+"."; render(); return; }
+  state.popBusy = true; state.popErr = ""; render();
+  try{
+    const c = cityName();
+    gAdd(1);
+    const r = await fetch("https://places.googleapis.com/v1/places:searchText",{method:"POST",
+      headers:{"Content-Type":"application/json","X-Goog-Api-Key":state.gkey,
+        "X-Goog-FieldMask":"places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.types,places.googleMapsUri,places.currentOpeningHours.openNow,places.websiteUri"},
+      body:JSON.stringify({textQuery:"top things to do"+(c?" in "+c:""), maxResultCount:20,
+        locationBias:{circle:{center:{latitude:state.here.lat,longitude:state.here.lon},radius:20000}}})});
+    if (!r.ok){ const e=new Error("g"+r.status); e.status=r.status; throw e; }
+    const raw = ((await r.json()).places||[]).filter(g=>g.location).map(g=>({id:"g:"+g.id, g:1, name:(g.displayName&&g.displayName.text)||"Place",
+      cat:gCat(g.types||[]), kind:(g.primaryTypeDisplayName&&g.primaryTypeDisplayName.text)||"Attraction", lat:g.location.latitude, lon:g.location.longitude,
+      rating:g.rating||0, reviews:g.userRatingCount||0, gurl:g.googleMapsUri||"", web:g.websiteUri||"", openNow:g.currentOpeningHours?!!g.currentOpeningHours.openNow:null}));
+    state.pop = {key:popKey(), city:c, at:Date.now(), raw};
+    const C = store.get("pop1",[]).filter(x=>x.key!==state.pop.key); C.unshift(state.pop); store.set("pop1",C.slice(0,4));
+  }catch(e){ const t = gErrType(e); state.popErr = t==="net" ? "Check your connection and try again." : G_WHY[t]+"."; }
+  state.popBusy = false; renderG(); render();
+}
+function gCat(types){
+  const t = new Set(types);
+  if (t.has("park")||t.has("garden")) return "park";
+  if (t.has("museum")||t.has("art_gallery")||t.has("performing_arts_theater")) return "cult";
+  if (t.has("restaurant")||t.has("cafe")||t.has("bakery")) return "food";
+  if (t.has("bar")||t.has("night_club")) return "drink";
+  if (t.has("shopping_mall")||t.has("market")) return "shop";
+  if (t.has("amusement_park")||t.has("zoo")||t.has("aquarium")||t.has("stadium")) return "fun";
+  return "sight";
+}
+
+// ---------- offline ----------
+function showNet(){ $("offline").hidden = navigator.onLine !== false; }
+window.addEventListener("online", showNet); window.addEventListener("offline", showNet);
+
 // ---------- theme (Auto / Light / Dark) ----------
 const darkMQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
 function isDark(){ const t = document.documentElement.dataset.theme; return t ? t==="dark" : !!(darkMQ && darkMQ.matches); }
@@ -944,10 +1141,18 @@ $("sForm").addEventListener("submit", async e=>{
 walk.addEventListener("input", ()=>{ showWalk(); store.set("walk",+walk.value); render(); });
 $("tNear").addEventListener("click", ()=>{ state.tab="near"; render(); });
 $("tSaved").addEventListener("click", ()=>{ state.tab="saved"; render(); });
+$("tGuides").addEventListener("click", ()=>{ state.tab="guides"; state.ganim = true; render(); });
 $("mapBtn").addEventListener("click", ()=>{ state.map=!state.map; $("map").hidden=!state.map; render(); if (state.map) ensureOsmForMap(); });
 document.addEventListener("click", e=>{
+  const gc = e.target.closest("[data-gcity]");
+  if (gc){ state.gcity = gc.dataset.gcity; state.gday = 0; state.ganim = true; render(); return; }
+  const gd = e.target.closest("[data-gday]");
+  if (gd){ state.gday = +gd.dataset.gday; state.ganim = true; render(); return; }
+  if (e.target.closest("#popGo")){ loadPopular(); return; }
+  const gs = e.target.closest("[data-gsave]");
+  if (gs){ const [,c,d,i] = gs.dataset.gsave.split(":"); const p = guideStop(c,+d,GUIDES[c].days[+d].stops[+i],+i); toggleSave(p); render(); return; }
   const spot = e.target.closest("[data-spot]");
-  if (spot){ const [la,lo]=spot.dataset.spot.split(",").map(Number); $("sIn").value=""; run({lat:la,lon:lo,label:spot.dataset.name,src:"spot"}); return; }
+  if (spot){ const [la,lo]=spot.dataset.spot.split(",").map(Number); $("sIn").value=""; run({lat:la,lon:lo,label:spot.dataset.name,src:"spot",city:spot.dataset.city}); return; }
   const c = e.target.closest("[data-cat]");
   if (c){ state.cat=c.dataset.cat; store.set("cat",state.cat); render(); return; }
   const s = e.target.closest("[data-sort]");
@@ -958,12 +1163,12 @@ document.addEventListener("click", e=>{
   if (e.target.closest("#gRemove")){ state.gkey=""; store.set("gkey",""); state.glist=null; state.source="osm"; renderG(); if (state.here) run(state.src==="gps"?undefined:{lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); else render(); return; }
   if (e.target.closest("#again")){ state.source==="google" && store.set("gc3",[]); state.src==="gps" ? run() : run({lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); return; }
   const h = e.target.closest("[data-save]");
-  if (h){ const id=h.dataset.save; const p = state.places.find(x=>x.id===id) || (state.glist||[]).find(x=>x.id===id) || state.saved.find(x=>x.id===id); if (p){ toggleSave(p); render(); } return; }
+  if (h){ const id=h.dataset.save; const p = state.places.find(x=>x.id===id) || (state.glist||[]).find(x=>x.id===id) || (state.pop ? state.pop.raw.find(x=>x.id===id) : null) || state.saved.find(x=>x.id===id); if (p){ toggleSave(p); render(); } return; }
   const o = e.target.closest(".open");
   if (o){ state.open = state.open===o.dataset.id ? null : o.dataset.id; render(); }
 });
 
-applyTheme(); loadLast(); showWalk(); renderQuick(); renderG(); showLoc(); setBusy(false);
+applyTheme(); loadLast(); loadPopularCache(); showWalk(); renderQuick(); renderG(); showLoc(); setBusy(false);
 if (state.sort==="reviews") state.sort = "top";   // never spend Google requests just by opening the app
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
