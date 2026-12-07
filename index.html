@@ -47,7 +47,7 @@ button{cursor:pointer}
 h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance}
 </style>
 <header class="top">
-  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v7</span></h2>
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v8</span></h2>
   <button class="btn" id="topGo" aria-label="Use my location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>My location</button>
 </header>
 
@@ -204,14 +204,14 @@ ul.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
 </style>
   <div id="map" hidden></div>
   <div id="out"></div>
-  <p class="foot">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Walk times are estimates.<br>Nearby Walk v7 · updated Dec 6, 2026</p>
+  <p class="foot">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Walk times are estimates.<br>Nearby Walk v8 · updated Dec 6, 2026</p>
 </main>
 
 <script>
 {
 const PACE = 83;      // metres per minute (≈5 km/h, a normal city pace)
 const DETOUR = 1.2;   // streets are ~20% longer than a straight line
-const ENDPOINTS = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+const ENDPOINTS = ["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
 
 const CATS = [
   {id:"all",   label:"All", color:"#888"},
@@ -305,7 +305,10 @@ function classify(t){
 // "Top picks" ranking: famous landmarks and fun things rise, ordinary spots sink, closer is better.
 const WEIGHT = {sight:3,fun:3,cult:2.5,food:2,drink:2,park:1.5,shop:1};
 const BIG = {"Shopping centre":2.5,"Shopping district":2.5,"Market":1.5};
-function score(p){ return WEIGHT[p.cat] + (BIG[p.kind]||0) + (p.famous?4:0) + (p.tourist?1.5:0) - p.min/4; }
+function score(p){
+  if (p.g) return WEIGHT[p.cat] + Math.log10((p.reviews||0)+1)*1.3 + (p.rating ? (p.rating-4.2)*2 : 0) - p.min/4;
+  return WEIGHT[p.cat] + (BIG[p.kind]||0) + (p.famous?4:0) + (p.tourist?1.5:0) - p.min/4;
+}
 
 // A place's middle, plus its outline box when it's an area (mall, park, square…).
 function geo(e){
@@ -345,7 +348,7 @@ nwr.a["building"~"^(cathedral|basilica)$"];
 nwr.a["leisure"~"^(park|garden|nature_reserve|water_park|escape_game|amusement_arcade|adult_gaming_centre|bowling_alley|miniature_golf|ice_rink|trampoline_park|sauna)$"];
 nwr.a["sport"~"^(climbing|karting|laser_tag|paintball)$"];
 nwr.a["shop"="mall"];
-wr.a["landuse"="retail"];
+nwr.a["landuse"="retail"];
 nwr.a["shop"~"^(bakery|pastry|chocolate|confectionery|deli|cheese|ice_cream|wine|books|antiques)$"];
 nwr.a["man_made"~"^(tower|lighthouse|bridge)$"];
 nwr.a["place"="square"];
@@ -447,6 +450,12 @@ function saveLast(here,min,els,src,label){
   store.set("last5",{lat:here.lat,lon:here.lon,min,at:Date.now(),els:slim,src,label});
 }
 function loadLast(){
+  const C = store.get("gc3",[]); const c = C[0];
+  if (c && state.gkey && state.useG && Date.now()-c.at < 30*60*1000){
+    state.here = {lat:c.lat,lon:c.lon}; state.src="gps"; state.label=(store.get("last5",null)||{}).label||"";
+    state.places = withDist(c.raw,state.here); state.glist = state.places; state.gmin = c.min; state.fetchedMin = c.min;
+    state.source = "google"; state.savedAt = c.at; return;
+  }
   const L = store.get("last5",null);
   if (!L || !L.els || Date.now()-L.at > 6*3600*1000) return;
   state.here = {lat:L.lat,lon:L.lon}; state.src = L.src||"gps"; state.label = L.label||"";
@@ -454,31 +463,51 @@ function loadLast(){
 }
 
 // origin: undefined = use GPS; otherwise {lat,lon,label,src}
+// Google is the main source when a key is saved; the free OpenStreetMap data is the automatic backup.
+async function osmFor(here,min,src,label){
+  const L = store.get("last5",null);
+  const reuse = L && L.els && min<=L.min && Date.now()-L.at < 20*60*1000 && dist(here,L) < 60;
+  let els;
+  if (reuse) els = L.els;
+  else { setBusy(true,"Looking around…"); els = await fetchPlaces(here.lat, here.lon, radiusFor(min)); try{ saveLast(here,min,els,src,label); }catch(e){} }
+  return {list: toPlaces(els, here), min: reuse ? Math.max(min,L.min) : min, label: reuse && L.label ? L.label : ""};
+}
+
 async function run(origin){
   if (state.loading) return;
   try{
     let here, src, label = "";
     if (origin){ here = {lat:origin.lat,lon:origin.lon}; src = origin.src; label = origin.label; }
     else { setBusy(true,"Finding you…"); here = await getLocation(); src = "gps"; }
-    const min = +walk.value, L = store.get("last5",null);
-    let els;
-    const reuse = L && L.els && min<=L.min && Date.now()-L.at < 20*60*1000 && dist(here,L) < 60;
-    if (reuse){ els = L.els; if (src==="gps" && L.label) label = L.label; }
-    else { setBusy(true,"Looking around…"); els = await fetchPlaces(here.lat, here.lon, radiusFor(min)); }
+    const min = +walk.value;
+    let list = null, source = "osm", fmin = min, why = "";
+    if (state.gkey && state.useG){
+      if (gLocked()) why = "locked";
+      else {
+        try{ setBusy(true,"Asking Google…"); const g = await googleFor(here,min); list = g.list; fmin = g.min; source = "google"; }
+        catch(e){ why = gErrType(e); }
+      }
+    }
+    if (!list){
+      const o = await osmFor(here,min,src,label);
+      list = o.list; fmin = o.min; if (src==="gps" && !label) label = o.label;
+      state.osm = list;
+    } else state.osm = null;
     state.here = here; state.src = src; state.label = label; state.savedAt = 0;
-    state.fetchedMin = reuse ? Math.max(min,L.min) : min;
-    state.places = toPlaces(els, here); state.open = null; state.tab = "near";
-    state.glist = null; state.gerr = "";
-    setBusy(false); showLoc(); render();
-    if (state.sort==="reviews") loadGoogle(false);
+    state.source = source; state.why = why; state.fetchedMin = fmin;
+    state.places = list; state.open = null; state.tab = "near";
+    state.glist = source==="google" ? list : null; state.gmin = source==="google" ? fmin : 0; state.gerr = "";
+    setBusy(false); showLoc(); renderG(); render();
+    if (why && state.sort==="reviews"){ state.sort="top"; render(); }
+    else if (state.sort==="reviews" && source!=="google") loadGoogle(false);
     if (src==="gps" && !label){ placeName(here.lat,here.lon).then(n=>{ if(n && state.here===here){ state.label=n; showLoc(); try{ const X=store.get("last5",null); if(X){X.label=n;store.set("last5",X);} }catch(e){} } }); }
-    if (!reuse){ try{ saveLast(here,min,els,src,label); }catch(e){} }
   }catch(e){
     setBusy(false);
     let t = ["Couldn't load places","Check your internet connection and try again. The free map service can be busy, so a second try often works."];
     if (e && e.code===1) t = ["Location is blocked","Allow location for this app: long-press its icon › App info › Permissions › Location. Or use the search box instead."];
     else if (e && (e.code===2 || e.code===3)) t = ["Couldn't get a GPS fix","Turn on Location in quick settings, move near a window, and try again. Or type where you are in the search box."];
     else if (e && e.message==="nogeo") t = ["This browser can't share location","Open the app in Chrome or Samsung Internet, or use the search box."];
+    else if (state.why) t = ["Couldn't load places","Google wasn't available ("+G_WHY[state.why]+") and the free map service didn't answer either. Check your connection and try again."];
     showMsg(t[0],t[1],true);
   }
 }
@@ -487,93 +516,106 @@ function showMsg(title,body,err){
   $("out").innerHTML = `<div class="msg${err?" err":""}"><b>${esc(title)}</b>${esc(body)}</div>`;
 }
 
-// ---------- Google ratings (optional, uses your own key; key stays on this phone) ----------
-const G_BUDGET = 900;    // requests we allow per month (Google gives 1,000 free; 100 kept as a safety margin)
-const G_PER = 5;         // requests per "Most reviewed" search (one per group below)
-const G_MIN_LEFT = 5;    // lock when fewer than this many searches remain
+// ---------- Google (uses your own key; the key stays on this phone) ----------
+const G_BUDGET = 900;    // requests allowed per month (Google gives 1,000 free; 100 kept as a safety margin)
+const G_PER = 7;         // requests per refresh (one per group below)
+const G_MIN_LEFT = 5;    // below this many refreshes left, switch to the free data until next month
 const G_GROUPS = [
-  ["tourist_attraction","park","shopping_mall"],
-  ["museum","art_gallery","amusement_park","aquarium","zoo","bowling_alley","movie_theater"],
-  ["restaurant"],
-  ["cafe","bakery"],
-  ["bar","night_club"]
+  {cat:"sight", t:["tourist_attraction","historical_landmark","monument","plaza"], safe:["tourist_attraction"]},
+  {cat:"fun",   t:["amusement_park","amusement_center","bowling_alley","aquarium","zoo","casino","karaoke"], safe:["amusement_park","bowling_alley","aquarium","zoo","casino"]},
+  {cat:"cult",  t:["museum","art_gallery","performing_arts_theater","movie_theater"], safe:["museum","art_gallery","movie_theater"]},
+  {cat:"food",  t:["restaurant"], safe:["restaurant"]},
+  {cat:"food",  t:["cafe","bakery","ice_cream_shop"], safe:["cafe","bakery"]},
+  {cat:"drink", t:["bar","night_club","pub","wine_bar"], safe:["bar","night_club"]},
+  {cat:"park",  t:["park","shopping_mall","market"], safe:["park","shopping_mall"]}
 ];
+const G_WHY = {locked:"monthly allowance used up — back on "+(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1).toLocaleDateString(undefined,{month:"short",day:"numeric"});})(),
+  daily:"Google's daily limit reached", key:"Google didn't accept the key", net:"couldn't reach Google"};
 const gMonth = ()=>{ const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1); };
 const gUsed = ()=>{ const u=store.get("gusage",null); return u && u.m===gMonth() ? u.used : 0; };
 const gAdd = n=>store.set("gusage",{m:gMonth(),used:gUsed()+n});
 const gLeft = ()=>Math.max(0,Math.floor((G_BUDGET-gUsed())/G_PER));
 const gLocked = ()=>gLeft() < G_MIN_LEFT;
 const gResets = ()=>{ const d=new Date(); return new Date(d.getFullYear(),d.getMonth()+1,1).toLocaleDateString(undefined,{month:"short",day:"numeric"}); };
-const gCacheKey = (h,min)=>h.lat.toFixed(4)+","+h.lon.toFixed(4)+","+min;
+const gErrType = e => e && e.status===429 ? "daily" : e && e.status===403 ? "key" : e && e.status===400 ? "key" : "net";
 state.gkey = store.get("gkey","");
-state.gcache = {};      // this session only
-state.glist = null; state.gmin = 0; state.gerr = ""; state.gbusy = false;
+state.useG = store.get("useG", true);
+state.glist = null; state.gmin = 0; state.gerr = ""; state.gbusy = false; state.source = "osm"; state.why = ""; state.osm = null;
 
-function gCat(types){
-  const t = new Set(types||[]);
-  if (t.has("park")) return "park";
-  if (t.has("shopping_mall")) return "shop";
-  if (t.has("restaurant")||t.has("cafe")||t.has("bakery")) return "food";
-  if (t.has("bar")||t.has("night_club")) return "drink";
-  if (t.has("museum")||t.has("art_gallery")||t.has("movie_theater")) return "cult";
-  if (t.has("amusement_park")||t.has("aquarium")||t.has("zoo")||t.has("bowling_alley")) return "fun";
-  return "sight";
+async function gRequest(types,here,radius){
+  gAdd(1);                                       // count every request we send, even if it fails
+  const r = await fetch("https://places.googleapis.com/v1/places:searchNearby",{method:"POST",
+    headers:{"Content-Type":"application/json","X-Goog-Api-Key":state.gkey,
+      "X-Goog-FieldMask":"places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.types,places.googleMapsUri,places.currentOpeningHours.openNow,places.websiteUri"},
+    body:JSON.stringify({includedTypes:types,maxResultCount:20,rankPreference:"POPULARITY",
+      locationRestriction:{circle:{center:{latitude:here.lat,longitude:here.lon},radius}}})});
+  if (!r.ok){ const e=new Error("g"+r.status); e.status=r.status; throw e; }
+  return (await r.json()).places || [];
 }
 
 async function fetchGoogle(here,min){
   const radius = Math.max(250, radiusFor(min));
-  const one = async types=>{
-    gAdd(1);                                   // count every request we send, even if it fails
-    const r = await fetch("https://places.googleapis.com/v1/places:searchNearby",{method:"POST",
-      headers:{"Content-Type":"application/json","X-Goog-Api-Key":state.gkey,
-        "X-Goog-FieldMask":"places.id,places.displayName,places.location,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.types,places.googleMapsUri"},
-      body:JSON.stringify({includedTypes:types,maxResultCount:20,rankPreference:"POPULARITY",
-        locationRestriction:{circle:{center:{latitude:here.lat,longitude:here.lon},radius}}})});
-    if (!r.ok){ const e=new Error("g"+r.status); e.status=r.status; throw e; }
-    return (await r.json()).places || [];
+  const one = async grp=>{
+    try{ return {grp, places: await gRequest(grp.t,here,radius)}; }
+    catch(e){ if (e.status===400 && grp.safe.length<grp.t.length) return {grp, places: await gRequest(grp.safe,here,radius)}; throw e; }
   };
   const res = await Promise.allSettled(G_GROUPS.map(one));
-  const ok = res.filter(x=>x.status==="fulfilled");
+  const ok = res.filter(x=>x.status==="fulfilled").map(x=>x.value);
   if (!ok.length) throw res[0].reason;
-  const seen = new Set(), out = [];
-  for (const x of ok) for (const g of x.value){
+  const seen = new Set(), raw = [];
+  for (const {grp,places} of ok) for (const g of places){
     if (!g.location || seen.has(g.id)) continue; seen.add(g.id);
-    const p = {lat:g.location.latitude, lon:g.location.longitude};
-    const d = dist(here,p);
-    out.push({id:"g:"+g.id, name:(g.displayName&&g.displayName.text)||"Place", cat:gCat(g.types),
-      kind:(g.primaryTypeDisplayName&&g.primaryTypeDisplayName.text)||"Place", lat:p.lat, lon:p.lon, d, min:minutesFor(d),
-      rating:g.rating||0, reviews:g.userRatingCount||0, gurl:g.googleMapsUri||"", famous:false});
+    const types = g.types||[];
+    let cat = grp.cat;
+    if (cat==="park" && (types.includes("shopping_mall")||types.includes("market")) && !types.includes("park")) cat = "shop";
+    raw.push({id:"g:"+g.id, g:1, name:(g.displayName&&g.displayName.text)||"Place", cat,
+      kind:(g.primaryTypeDisplayName&&g.primaryTypeDisplayName.text)||"Place", lat:g.location.latitude, lon:g.location.longitude,
+      rating:g.rating||0, reviews:g.userRatingCount||0, gurl:g.googleMapsUri||"", web:g.websiteUri||"",
+      openNow: g.currentOpeningHours ? !!g.currentOpeningHours.openNow : null});
   }
-  return out;
+  return raw;
 }
 
+// Reuse a recent Google answer when you've moved less than ~200 m (saves your allowance).
+function withDist(raw,here){ return raw.map(p=>{ const d=dist(here,p); return {...p, d, min:minutesFor(d), famous:p.reviews>=10000}; }); }
+async function googleFor(here,min,force){
+  const C = store.get("gc3",[]).filter(c=>Date.now()-c.at < 30*60*1000);
+  const hit = !force && C.find(c=>dist(here,c)<200 && min<=c.min);
+  if (hit) return {list:withDist(hit.raw,here), min:hit.min};
+  const raw = await fetchGoogle(here,min);
+  C.unshift({lat:here.lat,lon:here.lon,min,at:Date.now(),raw}); store.set("gc3",C.slice(0,4));
+  return {list:withDist(raw,here), min};
+}
+
+// "Most reviewed" while on the free data (no key in main mode, or main mode switched off)
 async function loadGoogle(force){
   if (!state.here || state.gbusy) return;
-  const min = +walk.value, key = gCacheKey(state.here,min);
-  if (!force && state.gcache[key]){ state.glist = state.gcache[key]; state.gmin = min; state.gerr=""; render(); return; }
   if (!state.gkey){ state.glist=null; state.gerr="nokey"; render(); return; }
   if (gLocked()){ state.glist=null; state.gerr="locked"; render(); return; }
   state.gbusy = true; state.gerr = ""; render();
-  try{
-    const list = await fetchGoogle(state.here,min);
-    state.gcache[key] = list; state.glist = list; state.gmin = min;
-  }catch(e){
-    state.glist = null;
-    state.gerr = e && e.status===429 ? "daily" : e && (e.status===403||e.status===400) ? "key" : "net";
-  }
+  try{ const g = await googleFor(state.here,+walk.value,force); state.glist = g.list; state.gmin = g.min; }
+  catch(e){ state.glist = null; state.gerr = gErrType(e); }
   state.gbusy = false; renderG(); render();
 }
 
-function gSummary(){ $("gSum").textContent = state.gkey ? (gLocked() ? "Paused until "+gResets() : gLeft()+" searches left") : "Optional · not set up"; }
+function srcBanner(){
+  if (state.tab!=="near" || !state.here) return "";
+  if (state.source==="google") return `<div class="gban"><span><b>Google</b> · ratings, reviews &amp; open now</span><span>${gLeft()} refreshes left · resets ${esc(gResets())}</span></div>`;
+  if (state.gkey && state.useG && state.why) return `<div class="gban lock"><span><b>Using free map data</b> · ${esc(G_WHY[state.why])}</span></div>`;
+  return "";
+}
+
+function gSummary(){ $("gSum").textContent = state.gkey ? (gLocked() ? "Paused until "+gResets() : (state.useG?"On · ":"Off · ")+gLeft()+" refreshes left") : "Optional · not set up"; }
 function renderG(){
   const left = gLeft(), used = gUsed(), pct = Math.min(100, used/G_BUDGET*100);
   gSummary();
   $("gBody").innerHTML = state.gkey ? `
-    <p><b style="color:var(--ink)">${left} “Most reviewed” searches left this month</b> · resets ${esc(gResets())}</p>
+    <p><b style="color:var(--ink)">${left} Google refreshes left this month</b> · resets ${esc(gResets())}</p>
     <div class="meter"><i style="width:${pct}%"></i></div>
-    <p>Each search asks Google for the 20 most popular places in 5 groups (${G_PER} requests). This phone has counted ${used} of ${G_BUDGET} this month. It locks when fewer than ${G_MIN_LEFT} searches are left, so you stay inside Google's free monthly allowance.</p>
+    <label style="display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-weight:600"><input type="checkbox" id="gUse" ${state.useG?"checked":""} style="width:22px;height:22px;flex:none;min-height:0"> Use Google for the main list</label>
+    <p>Each refresh asks Google for the most popular places in ${G_PER} groups (${G_PER} requests). Refreshing within ~200 m of your last spot in the next 30 minutes is free. This phone has counted ${used} of ${G_BUDGET} this month; below ${G_MIN_LEFT} refreshes it switches to the free map data until the 1st.</p>
     <button class="btn ghost" id="gRemove" type="button">Remove key from this phone</button>`
-  : `<p>Add your own Google Maps key to sort places by number of Google reviews. Your key is stored only on this phone, never online.</p>
+  : `<p>Add your own Google Maps key to get Google ratings, review counts and “open now”. Your key is stored only on this phone, never online.</p>
     <div class="krow"><input id="gIn" type="password" placeholder="Paste key (starts with AIza)" autocomplete="off" aria-label="Google API key"><button class="btn" id="gSave" type="button">Save</button></div>`;
 }
 
@@ -615,7 +657,8 @@ function card(p){
   const open = state.open===p.id, dest = p.lat+","+p.lon, saved = isSaved(p.id);
   const wikiUrl = p.wiki && p.wiki.includes(":") ? "https://"+p.wiki.split(":")[0]+".wikipedia.org/wiki/"+encodeURIComponent(p.wiki.slice(p.wiki.indexOf(":")+1).replace(/ /g,"_")) : "";
   const web = /^https?:\/\//i.test(p.web||"") ? p.web : (p.web ? "https://"+p.web : "");
-  const meta = (p.reviews?`<span class="rate">★ ${p.rating.toFixed(1)}</span> · ${p.reviews.toLocaleString()} reviews · `:"")+(p.famous?'<span class="star">★ Must-see</span> · ':"")+esc(p.kind)+(p.cuisine?" · "+esc(p.cuisine.replace(/_/g," ").replace(/;/g,", ")):"");
+  const now = p.openNow===true ? '<span style="color:#2b8a3e;font-weight:600">Open now</span> · ' : p.openNow===false ? 'Closed now · ' : "";
+  const meta = now+(p.reviews?`<span class="rate">★ ${p.rating.toFixed(1)}</span> · ${p.reviews.toLocaleString()} reviews · `:"")+(p.famous&&!p.reviews?'<span class="star">★ Must-see</span> · ':"")+esc(p.kind)+(p.cuisine?" · "+esc(p.cuisine.replace(/_/g," ").replace(/;/g,", ")):"");
   return `<li class="pc"><div class="hd">
     <button class="open" data-id="${esc(p.id)}" aria-expanded="${open}">
       <span class="ic" style="background:${CAT[p.cat].color}1f">${icon(p.cat)}</span>
@@ -641,7 +684,7 @@ function render(){
   const list = currentList();
   const gMode = state.sort==="reviews" && state.tab==="near";
   $("count").textContent = state.tab==="saved" ? list.length+" saved" : (state.here ? list.length+(gMode?" rated":"")+" within "+lim+" min" : "");
-  if (state.map) drawMap(gMode ? currentList(true) : list);
+  if (state.map) drawMap(mapList());
   if (state.tab==="saved" && !state.saved.length){ showMsg("Nothing saved yet","Tap the heart on any place to keep it here — handy for building a day plan."); return; }
   if (state.tab==="near" && !state.here){ showMsg("Ready when you are","Tap the blue button and allow location, search any address, or try one of the Prague and Milan spots above. You'll get landmarks, fun activities, restaurants, gelato, bars, museums, shows and parks."); return; }
   const ago = state.savedAt && state.tab==="near" ? Math.max(1,Math.round((Date.now()-state.savedAt)/60000)) : 0;
@@ -649,7 +692,7 @@ function render(){
   const more = state.tab==="near" && lim > state.fetchedMin ? `<button class="btn ghost more" id="again">Search out to ${lim} min</button>` : "";
   if (gMode && !state.map){
     const left = gLeft();
-    const ban = state.gkey ? `<div class="gban${gLocked()?" lock":""}"><span>${gLocked()?`<b>Google ratings paused</b> · fewer than ${G_MIN_LEFT} searches left`:`<b>${left} Google searches left</b> this month`}</span><span>Resets ${esc(gResets())}</span></div>` : "";
+    const ban = state.source==="google" ? srcBanner() : state.gkey ? `<div class="gban${gLocked()?" lock":""}"><span>${gLocked()?`<b>Google ratings paused</b> · fewer than ${G_MIN_LEFT} searches left`:`<b>${left} Google searches left</b> this month`}</span><span>Resets ${esc(gResets())}</span></div>` : "";
     const gmore = state.glist && lim > state.gmin && !gLocked() ? `<button class="btn ghost more" id="gagain">Get Google ratings out to ${lim} min (uses 1 search)</button>` : "";
     const note = `<p class="foot" style="margin:10px 0 0">Ratings from Google Maps</p>`;
     const M = {nokey:["Add your Google key first","Open “Google ratings” above and paste your key. Top picks and Closest work without it."],
@@ -663,10 +706,23 @@ function render(){
     if (!list.length){ $("out").innerHTML = ban + gmore + `<div class="msg"><b>Nothing rated here</b>Try a longer walk, or pick "All".</div>` + note; return; }
     $("out").innerHTML = ban + gmore + `<ul class="list">${list.map(card).join("")}</ul>` + note; return;
   }
-  if (state.map){ $("out").innerHTML = saved + more; return; }
-  if (!list.length){ $("out").innerHTML = saved + more + `<div class="msg"><b>Nothing here yet</b>Try a longer walk, or pick "All".</div>`; return; }
+  const sb = srcBanner();
+  if (state.map){ $("out").innerHTML = sb + saved + more + (state.source==="google"?`<p class="foot" style="margin:10px 0 0">The map shows free OpenStreetMap places (Google doesn't allow its places on other maps).</p>`:""); return; }
+  if (!list.length){ $("out").innerHTML = sb + saved + more + `<div class="msg"><b>Nothing here yet</b>Try a longer walk, or pick "All".</div>`; return; }
   const shown = list.slice(0,300);
-  $("out").innerHTML = saved + more + `<ul class="list">${shown.map(card).join("")}</ul>` + (list.length>shown.length?`<div class="msg">Showing the top 300. Pick a category to narrow it down.</div>`:"");
+  $("out").innerHTML = sb + saved + more + `<ul class="list">${shown.map(card).join("")}</ul>`+(state.source==="google"?`<p class="foot" style="margin:10px 0 0">Places and ratings from Google Maps</p>`:"") + (list.length>shown.length?`<div class="msg">Showing the top 300. Pick a category to narrow it down.</div>`:"");
+}
+
+function mapList(){
+  const lim = +walk.value;
+  if (state.tab==="saved") return currentList();
+  const src = state.source==="google" ? (state.osm||[]) : state.places;
+  let l = src.filter(p=>p.min<=lim && (state.cat==="all"||p.cat===state.cat));
+  return l.sort(state.sort==="near" ? (a,b)=>a.d-b.d : (a,b)=>score(b)-score(a));
+}
+async function ensureOsmForMap(){
+  if (state.source!=="google" || state.osm || !state.here) return;
+  try{ const els = await fetchPlaces(state.here.lat,state.here.lon,radiusFor(+walk.value)); state.osm = toPlaces(els,state.here); render(); }catch(e){}
 }
 
 // Map view: Leaflet + OpenStreetMap tiles, loaded only when first opened.
@@ -726,18 +782,19 @@ $("sForm").addEventListener("submit", async e=>{
 walk.addEventListener("input", ()=>{ showWalk(); store.set("walk",+walk.value); render(); });
 $("tNear").addEventListener("click", ()=>{ state.tab="near"; render(); });
 $("tSaved").addEventListener("click", ()=>{ state.tab="saved"; render(); });
-$("mapBtn").addEventListener("click", ()=>{ state.map=!state.map; $("map").hidden=!state.map; render(); });
+$("mapBtn").addEventListener("click", ()=>{ state.map=!state.map; $("map").hidden=!state.map; render(); if (state.map) ensureOsmForMap(); });
 document.addEventListener("click", e=>{
   const spot = e.target.closest("[data-spot]");
   if (spot){ const [la,lo]=spot.dataset.spot.split(",").map(Number); $("sIn").value=""; run({lat:la,lon:lo,label:spot.dataset.name,src:"spot"}); return; }
   const c = e.target.closest("[data-cat]");
   if (c){ state.cat=c.dataset.cat; store.set("cat",state.cat); render(); return; }
   const s = e.target.closest("[data-sort]");
-  if (s){ state.sort=s.dataset.sort; store.set("sort2",state.sort); if (state.sort==="reviews" && state.tab==="near") loadGoogle(false); else render(); return; }
-  if (e.target.closest("#gagain")){ loadGoogle(true); return; }
-  if (e.target.closest("#gSave")){ const v=($("gIn").value||"").trim(); if (v){ state.gkey=v; store.set("gkey",v); state.gerr=""; renderG(); if (state.sort==="reviews") loadGoogle(false); else render(); } return; }
-  if (e.target.closest("#gRemove")){ state.gkey=""; store.set("gkey",""); state.glist=null; renderG(); render(); return; }
-  if (e.target.closest("#again")){ state.src==="gps" ? run() : run({lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); return; }
+  if (s){ state.sort=s.dataset.sort; store.set("sort2",state.sort); if (state.sort==="reviews" && state.tab==="near" && state.source!=="google") loadGoogle(false); else render(); return; }
+  if (e.target.id==="gUse"){ state.useG = e.target.checked; store.set("useG",state.useG); renderG(); if (state.here) run(state.src==="gps"?undefined:{lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); return; }
+  if (e.target.closest("#gagain")){ state.source==="google" ? run(state.src==="gps"?undefined:{lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}) : loadGoogle(true); return; }
+  if (e.target.closest("#gSave")){ const v=($("gIn").value||"").trim(); if (v){ state.gkey=v; store.set("gkey",v); state.gerr=""; renderG(); if (state.here) run(state.src==="gps"?undefined:{lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); else render(); } return; }
+  if (e.target.closest("#gRemove")){ state.gkey=""; store.set("gkey",""); state.glist=null; state.source="osm"; renderG(); if (state.here) run(state.src==="gps"?undefined:{lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); else render(); return; }
+  if (e.target.closest("#again")){ state.source==="google" && store.set("gc3",[]); state.src==="gps" ? run() : run({lat:state.here.lat,lon:state.here.lon,label:state.label,src:state.src}); return; }
   const h = e.target.closest("[data-save]");
   if (h){ const id=h.dataset.save; const p = state.places.find(x=>x.id===id) || (state.glist||[]).find(x=>x.id===id) || state.saved.find(x=>x.id===id); if (p){ toggleSave(p); render(); } return; }
   const o = e.target.closest(".open");
