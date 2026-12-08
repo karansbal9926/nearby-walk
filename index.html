@@ -36,6 +36,20 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
+<script>
+// Older phones: fill in missing features, and never fail silently.
+if (!Promise.allSettled) Promise.allSettled = function(ps){ return Promise.all(Array.prototype.map.call(ps, function(p){ return Promise.resolve(p).then(function(v){ return {status:"fulfilled", value:v}; }, function(r){ return {status:"rejected", reason:r}; }); })); };
+if (!Array.prototype.flatMap) Array.prototype.flatMap = function(f){ return [].concat.apply([], this.map(f)); };
+if (!Object.fromEntries) Object.fromEntries = function(a){ var o = {}; Array.prototype.forEach.call(a, function(kv){ o[kv[0]] = kv[1]; }); return o; };
+if (!window.CSS) window.CSS = {};
+if (!CSS.escape) CSS.escape = function(v){ return String(v).replace(/[^a-zA-Z0-9_-]/g, function(c){ return "\\" + c; }); };
+window.__appErr = function(msg){
+  var box = document.getElementById("apperr");
+  if (!box){ box = document.createElement("div"); box.id = "apperr"; box.style.cssText = "position:fixed;left:12px;right:12px;top:12px;z-index:99;background:#fff3f3;color:#7a1020;border:1px solid #f1b5bf;border-radius:14px;padding:14px 16px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.15)"; document.body.appendChild(box); }
+  box.innerHTML = "<b>This phone hit a problem loading Nearby Walk.</b><br>Try updating the browser (Chrome or Safari) and reopening. If it keeps happening, send a screenshot of this message.<br><small style=\"opacity:.7\">" + String(msg).replace(/[<>&]/g,"") + " · " + navigator.userAgent.replace(/[<>&]/g,"").slice(0,140) + "</small>";
+};
+window.addEventListener("error", function(e){ window.__appErr((e && e.message) || "Script error"); });
+</script>
 
 <style>
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 20px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
@@ -62,7 +76,7 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
 @keyframes float{50%{transform:translateY(-8px)}}
 </style>
 <header class="top">
-  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v16</span></h2>
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v17</span></h2>
   <div class="tools">
     <button class="ib" id="themeBtn" aria-label="Theme: automatic"></button>
     <button class="ib pri" id="topGo" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -288,7 +302,7 @@ ul.list.anim>li{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
   </nav>
   <button class="dice" id="dice" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>Surprise me</button>
   <div id="out"></div>
-  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v16 · updated Dec 6, 2026</p>
+  <p class="foot"><span id="credit">Places, map and addresses © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</span> Walk times are estimates.<br>Nearby Walk v17 · updated Dec 7, 2026</p>
 </main>
 
 <script>
@@ -315,7 +329,7 @@ const SPOTS = [
 ];
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = s => String(s==null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = { get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
 const icon = (c,size=22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${CAT[c].color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT[c].icon}</svg>`;
 const HEART = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.2-9.4A5 5 0 0 1 12 6.6a5 5 0 0 1 9.2 4.5c-1.7 4.8-9.2 9.4-9.2 9.4z"/></svg>';
