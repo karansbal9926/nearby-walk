@@ -76,7 +76,7 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
 @keyframes float{50%{transform:translateY(-8px)}}
 </style>
 <header class="top">
-  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v17</span></h2>
+  <h2 class="brand serif"><i aria-hidden="true"></i>Nearby Walk <span class="ver" id="ver">v18</span></h2>
   <div class="tools">
     <button class="ib" id="themeBtn" aria-label="Theme: automatic"></button>
     <button class="ib pri" id="topGo" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -117,7 +117,7 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
 .quick{margin-top:14px;display:grid;gap:8px}
 .qrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
 .qrow::-webkit-scrollbar{display:none}
-.qrow span{flex:none;color:var(--mute);font-size:14px;width:62px}
+.qrow span{flex:none;color:var(--mute);font-size:14px}
 .qrow button{flex:none;border:0;background:var(--card);border-radius:10px;padding:0 14px;min-height:40px;font-size:15px;white-space:nowrap}
 .qrow button:active{background:var(--card2)}
 </style>
@@ -125,7 +125,7 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
     <div class="tx">
       <small id="locLbl">Searching from</small>
       <b class="serif" id="locName">Not set yet</b>
-      <small id="locSub">Tap the blue button, search, or pick a spot</small>
+      <small id="locSub">Tap the blue button or search an address</small>
     </div>
     <button class="re" id="reBtn" aria-label="Refresh from my GPS location"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
   </section>
@@ -136,7 +136,6 @@ h1{font-size:clamp(32px,9vw,44px);line-height:1.06;margin:0;text-wrap:balance;ma
     <input id="sIn" type="search" placeholder="Street, hotel or landmark" autocomplete="off" enterkeyhint="search" aria-label="Search a place to start from">
     <button class="btn" type="submit">Go</button>
   </form>
-  <div class="quick" id="quick"></div>
 
 <style>
 .walk{margin-top:18px;background:var(--card);border-radius:20px;padding:16px 18px 10px;border:1px solid var(--line)}
@@ -898,7 +897,7 @@ function render(){
   $("count").textContent = state.tab==="saved" ? list.length+" saved" : (state.here ? list.length+(gMode?" rated":"")+" within "+lim+" min" : "");
   if (state.map) drawMap(mapList());
   if (state.tab==="saved" && !state.saved.length){ showMsg("Nothing saved yet","Tap the heart on any place to keep it here — handy for building a day plan."); return; }
-  if (state.tab==="near" && !state.here){ showMsg("Ready when you are","Tap the blue button and allow location, search any address, or try one of the Prague and Milan spots above. You'll get landmarks, fun activities, restaurants, gelato, bars, museums, shows and parks."); return; }
+  if (state.tab==="near" && !state.here){ showMsg("Ready when you are","Tap the blue button and allow location, or search any address. You'll get landmarks, fun activities, restaurants, gelato, bars, museums, shows and parks."); return; }
   const ago = state.savedAt && state.tab==="near" ? Math.max(1,Math.round((Date.now()-state.savedAt)/60000)) : 0;
   const saved = ago ? `<div class="msg"><b>Your last search, ${ago<60?ago+" min":Math.round(ago/60)+" h"} ago</b>Tap the blue button for where you are now.</div>` : "";
   const more = state.tab==="near" && lim > state.fetchedMin ? `<button class="btn ghost more" id="again">Search out to ${lim} min</button>` : "";
@@ -1007,8 +1006,11 @@ async function drawMap(list){
   setTimeout(()=>{ L_map.invalidateSize(); if (pts.length>1) L_map.fitBounds(pts,{padding:[24,24],maxZoom:17}); else if (pts.length) L_map.setView(pts[0],16); else L_map.setView([48.5,11],4); },0);
 }
 
-function renderQuick(){
-  $("quick").innerHTML = SPOTS.map(([city,list])=>`<div class="qrow"><span>${city}</span>${list.map(([n,la,lo])=>`<button data-spot="${la},${lo}" data-name="${esc(n)}" data-city="${esc(city)}">${esc(n)}</button>`).join("")}</div>`).join("");
+// Start-from spots live in the Guides tab only, so the home screen works for any city.
+function spotRow(cityName){
+  const row = SPOTS.find(([c])=>c===cityName);
+  if (!row) return "";
+  return `<div class="quick"><div class="qrow"><span>Search from</span>${row[1].map(([n,la,lo])=>`<button data-spot="${la},${lo}" data-name="${esc(n)}" data-city="${esc(cityName)}">${esc(n)}</button>`).join("")}</div></div>`;
 }
 
 $("go").addEventListener("click", ()=>run());
@@ -1196,6 +1198,7 @@ function renderGuides(){
     }).join("");
     body = `<div class="days" role="group" aria-label="Day" style="margin-top:8px">${dayChips}</div>
       <p class="plan">${esc(G.plan)}</p>
+      ${spotRow(G.name)}
       <h3 class="serif gtitle">${esc(D.t)} · ${esc(D.title)}</h3>
       ${D.note?`<div class="gban"><span>${esc(D.note)}</span></div>`:""}
       <ol class="tl${state.ganim?" anim":""}">${stops}</ol>
@@ -1213,8 +1216,8 @@ function cityName(){
 }
 function renderPopular(){
   const c = cityName();
-  if (!state.here) return `<div class="msg"><b>Find your location first</b>Tap the blue button (or pick a spot), then come back here.</div>`;
-  if (!state.gkey) return `<div class="msg"><b>Add your Google key first</b>Open “Google ratings” above. The Prague and Milan plans work without it.</div>`;
+  if (!state.here) return `<div class="msg"><b>Find your location first</b>Tap the blue button (or search an address), then come back here.</div>`;
+  if (!state.gkey) return `<div class="msg"><b>Add your Google key first</b>Open “Google ratings” above. The city guides work without it.</div>`;
   if (state.popBusy) return `<div class="msg"><b>Asking Google…</b>Finding the most-reviewed things to do${c?" in "+esc(c):""}.</div>`;
   if (state.popErr) return `<div class="msg err"><b>Couldn't load the list</b>${esc(state.popErr)}</div>`;
   const P = state.pop;
@@ -1263,7 +1266,7 @@ function gCat(types){
 state.lsub = "all";
 function renderShops(){
   const lim = +walk.value;
-  if (!state.here){ showMsg("Find your location first","Tap the blue button (or a Prague/Milan spot). Fragrance shops, watch boutiques and department stores load with the same search."); return; }
+  if (!state.here){ showMsg("Find your location first","Tap the blue button or search an address. Fragrance shops, watch boutiques and department stores load with the same search."); return; }
   const all = state.places.filter(p=>p.cat==="lux" && p.min<=lim).sort((a,b)=>a.d-b.d);
   const subOf = p => p.sub || "frag";
   const n = k => k==="all" ? all.length : all.filter(p=>k==="watch" ? (subOf(p)==="watch"||subOf(p)==="jewel") : subOf(p)===k).length;
@@ -1334,7 +1337,7 @@ $("sForm").addEventListener("submit", async e=>{
     setBusy(true,"Finding that place…");
     const g = await geocode(q);
     setBusy(false);
-    if (!g){ showMsg("Couldn't find that place","Try adding the city, like “Hotel Josef, Prague” or “Via Torino, Milan”.",true); return; }
+    if (!g){ showMsg("Couldn't find that place","Try adding the city, like “Main Street, Springfield”.",true); return; }
     run({lat:g.lat,lon:g.lon,label:g.name,src:"search"});
   }catch(err){ setBusy(false); showMsg("Search isn't working right now","Check your internet connection and try again.",true); }
 });
@@ -1376,7 +1379,7 @@ document.addEventListener("click", e=>{
   if (o){ state.open = state.open===o.dataset.id ? null : o.dataset.id; render(); }
 });
 
-applyTheme(); loadLast(); loadPopularCache(); showWalk(); renderQuick(); renderG(); showLoc(); setBusy(false);
+applyTheme(); loadLast(); loadPopularCache(); showWalk(); renderG(); showLoc(); setBusy(false);
 if (state.sort==="reviews") state.sort = "top";   // never spend Google requests just by opening the app
 render();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
